@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.10.0.dev0
+## 0.11.0.dev0
 
 Current development version for the next ConfUSIus release.
 
@@ -8,13 +8,37 @@ Current development version for the next ConfUSIus release.
 
 - Zarr loading requires `variable=` for stores with multiple data variables. Incremental Zarr writes are rejected to avoid inconsistent geometry metadata; save the complete array instead ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - Existing single-array Zarr recordings written by `cf.save` can be upgraded in place with the [metadata migration script](<https://confusius.tools/pr-preview/pr-569/downloads/migrate_voxeldata_zarr.py>). Run `python migrate_voxeldata_zarr.py recording.zarr` with the store closed to other writers. It records the affine dependencies, moves named frames and B-spline initialization to their new metadata fields, and refreshes consolidated metadata when present. Signal chunks are untouched. This script applies to the ordinary array format in Zarr v2 and v3 ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
-- Geometry and Zarr persistence now come from the external `voxeldata[io]>=0.0.5` package. Use the flat `.vd` accessor instead of `.fusi.affine`, `.fusi.spacing`, `.fusi.origin`, or `.fusi.direction`. Named world frames live on the VoxelData index and are managed with `.vd.set_affine` and read with `.vd.affines[name]`, not DataArray attributes.
+- Geometry and Zarr persistence now come from the external `voxeldata[io]>=0.0.7` package. Use the flat `.vd` accessor instead of `.fusi.affine`, `.fusi.spacing`, `.fusi.origin`, or `.fusi.direction`. Named world frames live on the VoxelData index and are managed with `.vd.set_affine` and read with `.vd.affines[name]`, not DataArray attributes ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - Probe positions use `pose` with `geometry_dims=("pose",)`. Leading dimensions may appear in any order. Canonicalization places extra dimensions first and preserves the relative order of `time` and `pose`, including on Zarr save ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - World transforms now use VoxelData's flat `.vd.translate`, `.vd.rotate`, `.vd.zoom`, and `.vd.flip` methods, not `.fusi` transform wrappers. Module-level affine functions are direct VoxelData re-exports. Bounds and centers return world-axis dictionaries enclosing all grids; select a geometry for grid-specific values. Use `.vd.world_units` / `.vd.set_world_units`, and `.vd.dt` for time sampling; `.vd.origin` and `.vd.spacing` describe spatial dimensions only ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - Use VoxelData's `.vd.extract_with_mask`, `.vd.extract_with_labels`, and `.vd.unmask` instead of `.fusi.extract`. `FUSIExtractAccessor` and `confusius.xarray.extract` are removed; module-level `confusius.extract` function re-exports remain available ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - `canonicalize_voxeldata` now normalizes and validates in one call, replacing `ensure_voxeldata`; its `.vd.canonicalize()` counterpart replaces `.vd.ensure()`. Use `.vd.get_relative_affine(other, via=...)` instead of `.vd.to(...)`, and `.vd.affines[name]` instead of `.vd.get_affine(name)`. Redundant accessor properties `world_dims`, `voxel_dims`, `fixed_voxel_coords`, and `scalings` are removed; advanced geometry state remains available through `.vd.index` ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
-- World transforms restore scalar-selected voxel dimensions automatically unless using `inplace=True`; canonicalize before other geometry mutators when needed.
-- Import extraction functions from `confusius.extract`, not its former `mask`, `labels`, or `reconstruction` submodules. These are direct VoxelData re-exports: extraction preserves timing metadata but no longer adds acquisition defaults or validates fUSI timing semantics. Use ConfUSIus `canonicalize_voxeldata` explicitly when acquisition-aware canonicalization/validation is required.
+- World transforms restore scalar-selected voxel dimensions automatically unless using `inplace=True`; canonicalize before other geometry mutators when needed ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- Import extraction functions from `confusius.extract`, not its former `mask`, `labels`, or `reconstruction` submodules. These are direct VoxelData re-exports: extraction preserves timing metadata but no longer adds acquisition defaults or validates fUSI timing semantics. Use ConfUSIus `canonicalize_voxeldata` explicitly when acquisition-aware canonicalization/validation is required ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+
+### ✨ Enhancements
+
+- Define arbitrary named affine dependencies with `geometry_dims`, independently of acquisition timestamps. Zarr round-trips retain dependency names, order, and named frames. Mask and label extraction support shared geometry across independent nonspatial axes; select a geometry first when their physical grids differ. Native Xarray `.reindex()` on geometry axes remains unsupported; use `.isel()` or `.sel()` instead ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+
+### 🐛 Fixes
+
+- The first-level GLM example preserves named NIfTI frames when relabeling voxel axes, allowing its `world_to_qform` correction and full analysis to complete ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+
+### 🔧 Maintenance
+
+- Share ordinary Zarr array persistence with VoxelData, retaining ConfUSIus's Dask-backed loading default, acquisition validation, and atlas color restoration ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- Re-export extraction and reconstruction directly from VoxelData; accessor methods live on the flat `.vd` accessor, without acquisition-defaulting wrappers. Acquisition-aware mask/label validators, constructors, and loaders remain in ConfUSIus. Named timestamps support any number of nonspatial dependencies; `slice_time` stays consumer-defined in VoxelData and interpreted by ConfUSIus. VoxelData provides extraction out of the box through Xarray, with independent `accel` (flox), `lazy` (Dask), and combined `all` extras ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+
+## 0.10.0
+
+Released 2026-11-27.
+
+### 💥 Breaking changes
+
+- IQ processing functions and their xarray accessors now require window widths, strides, filter cutoffs, masks, and other optional settings to be passed by keyword. This also applies to the required window settings in `compute_processed_volume_timings`. For example, use `iq.fusi.iq.process_to_bmode(bmode_window_width=300)` ([\#586](<https://github.com/confusius-tools/confusius/pull/586>)).
+- Custom `process_iq_blocks` calls now require `output_shape` and `output_dtype` for one processing window. Callbacks must return NumPy arrays matching both declarations and retain the leading output-time axis. Execution options are keyword-only, non-temporal axes are inferred automatically, and callback settings must be bound with `functools.partial` instead of forwarded keywords. The Dask-specific `drop_axis` and `new_axis` options are removed ([\#586](<https://github.com/confusius-tools/confusius/pull/586>)).
+- `compute_axial_velocity_volume`, `process_iq_to_axial_velocity`, and the corresponding xarray accessor now default `spatial_kernel` to `1`, disabling spatial median filtering unless requested ([\#576](<https://github.com/confusius-tools/confusius/pull/576>)).
+- `get_bounding_box` and `.fusi.affine.bounding_box` now return a dictionary mapping world coordinate names to `(min, max)` bounds instead of a DataArray. Access bounds with `bbox["z"]` instead of `.sel`; pose-dependent data now returns one box enclosing all poses, so select a pose first for its own box ([\#556](<https://github.com/confusius-tools/confusius/pull/556>)).
 - `plot_stat_map` and `plot_matrix` default to the `"berlin"` colormap for signed data on dark backgrounds (`"coolwarm"` stays the default on light ones), judged from `bg_color` ([\#518](<https://github.com/confusius-tools/confusius/pull/518>)).
 - Seed-based correlation maps, decomposition maps, GLM contrast maps and `process_iq_to_axial_velocity` outputs carry `attrs["cmap"] = "berlin"`, the colormap `plot_volume` and `plot_napari` draw them with ([\#518](<https://github.com/confusius-tools/confusius/pull/518>)).
 - `plot_napari` and its xarray accessors always return `(viewer, layers)`; use `viewer, [layer] = ...` for single-layer results ([\#562](<https://github.com/confusius-tools/confusius/pull/562>)).
@@ -22,28 +46,43 @@ Current development version for the next ConfUSIus release.
 
 ### ✨ Enhancements
 
-- Define arbitrary named affine dependencies with `geometry_dims`, independently of acquisition timestamps. Zarr round-trips retain dependency names, order, and named frames. Mask and label extraction support shared geometry across independent nonspatial axes; select a geometry first when their physical grids differ. Native Xarray `.reindex()` on geometry axes remains unsupported; use `.isel()` or `.sel()` instead ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- Control Butterworth clutter-filter padding with `padtype`/`padlen`, also exposed as `butterworth_padtype`/`butterworth_padlen` in IQ processing functions and accessors. Existing defaults remain unchanged ([\#586](<https://github.com/confusius-tools/confusius/pull/586>)).
+- Tune execution batching in `process_iq_blocks` with `windows_per_task`, independently of scientific window sizes. Existing overlap-safe defaults remain unchanged ([\#586](<https://github.com/confusius-tools/confusius/pull/586>)).
+- Stream the Landemard beamformed IQ sample lazily and open HTTP(S) Zarr stores with `cf.load`, including stores that require query parameters on each request ([\#576](<https://github.com/confusius-tools/confusius/pull/576>)).
 - New `ThresholdedColormap`, the gray-banded colormap stat maps are drawn with, which remembers its source colormap and threshold and can be rebuilt on another colormap with `with_source` ([\#518](<https://github.com/confusius-tools/confusius/pull/518>)).
-- Load fUSI-BIDS NIfTI chunks together using `{chunk}` in the filename, stacking them along `pose` in numeric chunk order while preserving geometry and timing ([\#564](<https://github.com/confusius-tools/confusius/pull/564>)).
+- Load multi-pose arrays split into several NIfTI files using `{chunk}` in the filename, stacking them along `pose` in numeric chunk order while preserving geometry and timing ([\#564](<https://github.com/confusius-tools/confusius/pull/564>)).
+- Add `convert_from_nifti` and `convert_to_nifti` to convert directly between VoxelData and NiBabel NIfTI images without a temporary file. Conversion returns fUSI-BIDS metadata alongside the image to preserve timing and named extra dimensions. Conversion to NIfTI is also available on the `.fusi` accessor, as `data.fusi.to_nifti` ([\#421](<https://github.com/confusius-tools/confusius/pull/421>)).
+- Add `apply_translation`, `apply_rotation`, `apply_zoom` and `apply_flip`, plus the matching `.fusi.translate()`, `.fusi.rotate()`, `.fusi.zoom()` and `.fusi.flip()` accessor methods, to move VoxelData in world space without resampling ([\#556](<https://github.com/confusius-tools/confusius/pull/556>)).
+- Add `get_geometry_center` and `.fusi.affine.geometry_center` to get the world-space center of a VoxelData array ([\#556](<https://github.com/confusius-tools/confusius/pull/556>)).
 - Save multi-pose VoxelData arrays to separate NIfTI files and JSON sidecars with a `{chunk}` filename template, preserving each pose's geometry and timing ([\#579](<https://github.com/confusius-tools/confusius/pull/579>)).
-- Move VoxelData in world space without resampling using `apply_translation`, `apply_rotation`, `apply_zoom`, and `apply_flip`, re-exported from VoxelData. Their accessor methods are `.vd.translate`, `.vd.rotate`, `.vd.zoom`, and `.vd.flip` ([\#556](<https://github.com/confusius-tools/confusius/pull/556>)).
-- Get a world-axis center dictionary using `get_geometry_center` or `.vd.geometry_center` ([\#556](<https://github.com/confusius-tools/confusius/pull/556>)).
+
+### ⚡ Performance
+
+- Automatic NIfTI chunks follow disk order, reducing fragmented reads on network drives. Large 2D and 3D images split along their slowest axes first, and 4D through 7D files group complete spatial volumes ([\#597](<https://github.com/confusius-tools/confusius/pull/597>)).
+- IQ processing and cumulative-energy threshold calibration construct their Dask graphs without reading IQ samples, including for Zarr recordings opened with `chunks=None`. Processing reuses existing Dask chunks or the storage chunk sizes when available. NumPy-backed inputs share their sample buffer with the pending computation, avoiding a full recording copy. Keep the samples unchanged until computation finishes ([\#586](<https://github.com/confusius-tools/confusius/pull/586>)).
 
 ### 🐛 Fixes
 
+- `resample_time` and `resample_to_uniform_time` now require one timestamp per timepoint along the `time` dimension. For multi-pose recordings with a `(time, pose)`-shaped `time` coordinate, resample the poses onto a shared grid with `correct_slice_timings` ([\#424](<https://github.com/confusius-tools/confusius/pull/424>)).
+- Signal Butterworth filtering checks the actual padding requirement, accepting short signals with custom or disabled padding and accounting correctly for odd-order and band-pass filters. Dask-backed results report the filtered dtype before computation. Both signal and IQ Butterworth filters require a positive filter order when filtering is requested ([\#586](<https://github.com/confusius-tools/confusius/pull/586>)).
+- IQ window counting avoids integer overflow on long recordings, and axial velocity calculations use consistent precision across integer lag types ([\#586](<https://github.com/confusius-tools/confusius/pull/586>)).
+- Adaptive SVD filtering retains consistent output precision even when a window selects no clutter components, preventing other windows from being silently downcast during Dask assembly ([\#586](<https://github.com/confusius-tools/confusius/pull/586>)).
+- SVD clutter filters and cumulative-energy threshold calibration now raise `ValueError` when a supplied mask selects no voxels, preventing silently unfiltered outputs or invalid thresholds. Omitting the mask still uses all voxels ([\#576](<https://github.com/confusius-tools/confusius/pull/576>)).
 - `plot_motion_diagnostics` draws the iteration count in a darker turquoise, readable on light backgrounds ([\#518](<https://github.com/confusius-tools/confusius/pull/518>)).
-- The first-level GLM example preserves named NIfTI frames when relabeling voxel axes, allowing its `world_to_qform` correction and full analysis to complete ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
-- World-space affine application restores scalar-selected voxel dimensions in non-inplace results. Other geometry operations such as voxel reindexing may still require explicit canonicalization (see breaking changes above) ([\#558](<https://github.com/confusius-tools/confusius/pull/558>)).
+- `apply_affine` and `reindex_voxels` now accept scalar-indexed VoxelData arrays and restore the indexed voxel dimension in their result. `inplace=True` raises a `ValueError` on such arrays ([\#558](<https://github.com/confusius-tools/confusius/pull/558>)).
+- `load_nifti` and `convert_from_nifti` declare the dtype of scaled values (`scl_slope`/`scl_inter`) and size `"auto"` chunks for it ([\#421](<https://github.com/confusius-tools/confusius/pull/421>)).
+- NIfTI round trips preserve the order of extra dimensions. Saving with both transform codes explicitly set to zero preserves those codes on disk. Slice timing respects the NIfTI slice axis and the acquisition duration's units, and zero-delay BIDS chunks include `DelayAfterTrigger` ([\#421](<https://github.com/confusius-tools/confusius/pull/421>)).
 
 ### 📚 Documentation
 
+- Add a beamformed IQ processing example covering B-mode, power Doppler, and axial velocity ([\#576](<https://github.com/confusius-tools/confusius/pull/576>)).
 - Cite the ConfUSIus preprint as the preferred reference, link to the Zenodo software archive, and simplify dataset and template citations ([\#565](<https://github.com/confusius-tools/confusius/pull/565>)).
-- Add the [Transforms 101](<https://confusius.tools/pr-preview/pr-569/examples/_built/io/transforms_101/index.md>) example, showing translation, rotation, zoom, reflection, and transform pivots ([\#556](<https://github.com/confusius-tools/confusius/pull/556>)).
+- Add the [Transforms 101](<https://confusius.tools/pr-preview/pr-569/examples/_built/io/transforms_101/index.md>) example, which shows how to translate, rotate and zoom a VoxelData array and what the `center` argument does ([\#556](<https://github.com/confusius-tools/confusius/pull/556>)).
+- Added the [Use nilearn on a VoxelData array](<https://confusius.tools/pr-preview/pr-569/examples/_built/interoperability/nilearn/index.md>) example, which shows how to use `convert_from_nifti` and `convert_to_nifti` for easier interoperability with [nilearn](<https://nilearn.github.io>) ([\#421](<https://github.com/confusius-tools/confusius/pull/421>)).
+- Link the [online explorer](<https://confusius-datasets.s3.amazonaws.com/index.html>) of the dataset collection from the [datasets guide](<https://confusius.tools/pr-preview/pr-569/user-guide/datasets/index.md>) and the dataset collection example ([\#598](<https://github.com/confusius-tools/confusius/pull/598>)).
 
 ### 🔧 Maintenance
 
-- Share ordinary Zarr array persistence with VoxelData, retaining ConfUSIus's Dask-backed loading default, acquisition validation, and atlas color restoration ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
-- Re-export extraction and reconstruction directly from VoxelData; accessor methods live on the flat `.vd` accessor, without acquisition-defaulting wrappers. Acquisition-aware mask/label validators, constructors, and loaders remain in ConfUSIus. Named timestamps support any number of nonspatial dependencies; `slice_time` stays consumer-defined in VoxelData and interpreted by ConfUSIus. VoxelData provides extraction out of the box through Xarray, with independent `accel` (flox), `lazy` (Dask), and combined `all` extras ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - Documentation deployments share identical images across versions and previews. PR previews are now opt-in via the `docs-preview` GitHub label and refresh automatically after successful documentation builds ([\#581](<https://github.com/confusius-tools/confusius/pull/581>)).
 - The examples gallery runs each example once and renders its light and dark figures from that single run ([\#518](<https://github.com/confusius-tools/confusius/pull/518>)).
 - `fetch_brainglobe_atlas` now uses BrainGlobe's public lazy-loading API instead of reimplementing its Zarr internals, so atlas arrays stay lazy without depending on private upstream code ([\#377](<https://github.com/confusius-tools/confusius/issues/377>)).
@@ -52,6 +91,7 @@ Current development version for the next ConfUSIus release.
 
 ### 🖼 Napari plugin
 
+- Switching image layers in Signals mouse mode now redraws the voxel trace once, avoiding repeated reads from lazily loaded images ([\#596](<https://github.com/confusius-tools/confusius/pull/596>)).
 - Videos open in a separate, time-synchronized viewer with their own layer list. Load recordings and videos from **Data I/O** ([\#521](<https://github.com/confusius-tools/confusius/pull/521>)).
 - `confusius --video PATH` opens a video without a data file ([\#521](<https://github.com/confusius-tools/confusius/pull/521>)).
 - Fix video synchronization with recordings timed in milliseconds or microseconds ([\#521](<https://github.com/confusius-tools/confusius/pull/521>)).

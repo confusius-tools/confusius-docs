@@ -358,7 +358,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x7cb504d96fd0>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x7061f79cfc50>
     ```
 - [ ] Attributes: (20)
 
@@ -561,9 +561,9 @@ For a full visual check of the corrected movie, open the result in napari with `
 
 ---
 
-**Total running time:** 38.9 s
+**Total running time:** 28.5 s
 
-[Launch in Binder](<https://mybinder.org/v2/gh/confusius-tools/confusius/feat/voxeldata-integration?urlpath=lab/tree/docs/examples/03_registration/02_volumewise_motion_correction.py>) [Download .py](<https://confusius.tools/pr-preview/pr-569/examples/_built/registration/volumewise_motion_correction.py>) [Download .ipynb](<https://confusius.tools/pr-preview/pr-569/examples/_built/registration/volumewise_motion_correction.ipynb>)
+[Launch in Binder](<https://mybinder.org/v2/gh/confusius-tools/confusius/feat/voxeldata-integration?urlpath=lab/tree/docs/examples/04_registration/02_volumewise_motion_correction.py>) [Download .py](<https://confusius.tools/pr-preview/pr-569/examples/_built/registration/volumewise_motion_correction.py>) [Download .ipynb](<https://confusius.tools/pr-preview/pr-569/examples/_built/registration/volumewise_motion_correction.ipynb>)
 
 [^/pr-preview/pr-569/examples/_built/registration/volumewise_motion_correction/#collection]: See [The ConfUSIus Dataset Collection](<https://confusius.tools/pr-preview/pr-569/examples/_built/io/dataset_collection/index.md>) for available studies, formats, licenses, and reproducible subset downloads.
 

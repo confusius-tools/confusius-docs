@@ -243,6 +243,7 @@ The available accessors separate geometry from fUSI analysis. `.vd` is a flat ro
 | Accessor | Description |
 | --- | --- |
 | `.fusi.save` | Save data to file (NIfTI or Zarr), dispatching by extension. |
+| `.fusi.to_nifti` | Return an in-memory NiBabel NIfTI image and fUSI-BIDS metadata, with no file I/O. |
 | `.fusi.iq` | Process beamformed IQ into power Doppler or axial velocity volumes. |
 | `.fusi.scale` | Scaling transformations: decibel, log, and power scaling. |
 | `.vd` | Inspect and apply voxel-to-world and world-to-reference affine transforms. |

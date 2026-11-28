@@ -81,7 +81,10 @@ Raises:
 
 ```python
 extract_with_mask(
-    data: DataArray, mask: DataArray
+    data: DataArray,
+    mask: DataArray,
+    *,
+    join: Literal["exact", "inner"] = "exact",
 ) -> DataArray
 ```
 
@@ -101,6 +104,11 @@ Parameters:
   (`DataArray`) –
 
   VoxelData mask on the same physical grid. Must be boolean or binary numeric: zero is background and one distinct nonzero value selects samples. Extra mask axes, such as view or channel, are flattened along with native voxel axes. A shared mask can span geometry dependencies only if their affine matrices agree; otherwise include or select those dependencies.
+- #### **`join`**
+
+  (`(exact, inner)`, default: `"exact"` ) –
+
+  How to match shared dimension labels in mask order. `"exact"` requires equal label sets. `"inner"` keeps their intersection on each indexed dimension. Reordering or subsetting by label requires unique labels. Dimensions unlabeled on both arrays use equal-size positional correspondence.
 
 Returns:
 
