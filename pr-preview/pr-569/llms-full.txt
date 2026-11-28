@@ -987,7 +987,7 @@ To localize a VoxelData array in physical space, ConfUSIus works with four kinds
 - **World space**: derived from voxel space through the DataArray's voxel-to-world affine transformation(s) and exposed as the coordinates `(x, y, z)`.
 - **Reference spaces**: any coordinate system (atlas, scanner, etc.) linked to the world space through affine transforms stored in `.vd.affines`.
 
-For most recordings, one voxel-to-world affine defines one world grid for the whole DataArray. Multi-pose acquisitions are the main exception: they carry one affine per `pose`, so `(x, y, z)` become pose-dependent coordinates and a scalar `pose` selection is required before selecting by world coordinate.
+For most recordings, one voxel-to-world affine defines one world grid for the whole DataArray. Poses on the same grid can share one affine. When the grid varies by pose, supply one affine per pose. The world coordinates then depend on `pose`: select a pose before selecting by world coordinate. Consolidating a spatial sweep requires distinct grid positions along the sweep axis.
 
 Each space feeds the next: array position gets a voxel label, a voxel label gets a world coordinate, and a world coordinate can reach any number of reference spaces:
 
@@ -1728,13 +1728,13 @@ For full parameter documentation, see the [Xarray Integration API reference](<ht
 
 In **multi-pose fUSI**, the ultrasound probe moves through a series of positions (or **poses**). At each pose, it acquires one or more images. Combining these images extends the field of view beyond a single probe position.
 
-Multiple fUSI systems support this approach, including Iconeus, EchoFrame, and AUTC. ConfUSIus represents multi-pose data with a `pose` dimension, each pose having its own time coordinate and spatial geometry.
+Multiple fUSI systems support this approach, including Iconeus, EchoFrame, and AUTC. ConfUSIus represents these acquisitions with a `pose` dimension. Spatial geometry and acquisition times can each be shared or vary by pose.
 
 ## The Multi-Pose Data Model
 
-Multi-pose arrays end in `(k, j, i)`, with leading dimensions in any order. Creation preserves that order. Canonicalization groups extra dimensions first, then keeps `time` and `pose` in their input order. Stacking separate poses in a time series creates `(...extra, time, pose, k, j, i)`. Probe geometry uses `geometry_dims=("pose",)` and the flat `.vd` accessor. Unlike an ordinary dimension, pose affects both spatial coordinates and acquisition times:
+Multi-pose arrays end in `(k, j, i)`, with leading dimensions in any order. Creation preserves that order. Canonicalization groups extra dimensions first, then keeps `time` and `pose` in their input order. Stacking separate poses in a time series creates `(...extra, time, pose, k, j, i)`.
 
-- **Geometry**: Each pose has its own voxel-to-world affine. World coordinates `(z, y,   x)` therefore have dimensions `(pose, k, j, i)`. Select a pose before selecting by world position, for example `data.isel(pose=0).sel(z=1.2)`. See [The VoxelData Model](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/#the-voxeldata-model>).
+- **Geometry.** Poses on the same grid can share a single `(4, 4)` affine with `geometry_dims=()`. When the grid varies by pose, pass an `(npose, 4, 4)` stack with `geometry_dims=("pose",)`. In that case select a pose before selecting by world position, for example `data.isel(pose=0).sel(z=1.2)`. See [The VoxelData Model](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/#the-voxeldata-model>).
 - **Timing**: When poses are acquired sequentially, their timestamps differ. The time coordinate then has dimensions `(time, pose)` rather than `(time,)`. Selecting one pose gives its 1D time coordinate:
 
   ```python
@@ -1841,7 +1841,7 @@ Matching integer chunks are sorted numerically and used as `pose` labels. Files 
 
 For other formats, you can build a multi-pose array in either of two ways.
 
-- **From a raw array:** Use `create_voxeldata` with a `pose` dimension, one `(4, 4)` affine per pose, and optional per-pose time origins (`t0`):
+- **From a raw array:** Use `create_voxeldata` with a `pose` dimension. This example supplies the affine and time origin for each position of a four-pose sweep:
 
   ```python
   multipose = cf.create_voxeldata(
@@ -17933,7 +17933,7 @@ Returns:
   When `resample=True`, the moving volume resampled onto the fixed grid with coordinates matching `fixed` and world-space affines inherited from `fixed`. When `resample=False`, the original moving volume with its original coordinates and attributes.
 - **`transform`** ( `(4, 4) numpy.ndarray or xarray.DataArray or None` ) –
 
-  Estimated registration transform. For linear transforms (`"translation"`, `"rigid"`, `"affine"`), returns a homogeneous `(4, 4)` affine matrix in world space. Follows SimpleITK's pull/inverse convention: the matrix maps fixed-space coordinates to moving-space coordinates. For `transform_type="bspline"`, returns an `xarray.DataArray` containing the B-spline control-point grid, not a dense deformation field. The first dimension is `component` with length 3, followed by spatial dimensions in ConfUSIus order (`("k", "j", "i")`). The coordinate values along each spatial axis are the world positions of the control points. Attributes include `type = "bspline_transform"`, the spline `order`, and the control-grid `direction` matrix. When an affine `initialization` was also supplied, the DataArray also includes `attrs["bspline_initialization"]` so that the full composite transform (pre-affine + B-spline) can be reconstructed for later resampling.
+  Estimated registration transform. For linear transforms (`"translation"`, `"rigid"`, `"affine"`), returns a homogeneous `(4, 4)` affine matrix in world space. Follows SimpleITK's pull/inverse convention: the matrix maps fixed-space coordinates to moving-space coordinates. For `transform_type="bspline"`, returns an `xarray.DataArray` containing the B-spline control-point grid, not a dense deformation field. The first dimension is `component` with length 3, followed by spatial dimensions in ConfUSIus order (`("k", "j", "i")`). The coordinate values along each spatial axis are the world positions of the control points. The spline order is stored in `attrs["order"]` and the control-grid orientation is available through `.vd.direction`. When supplied, `.vd.affines["bspline_initialization"]` holds the fixed-to-moving affine applied to the output of the spline during resampling.
 - **`diagnostics`** ( `RegistrationDiagnostics` ) –
 
   Per-iteration metric values, final metric value, iteration count, and the optimizer stop condition. Useful for plotting convergence curves, comparing runs, and detecting registrations that did not converge.
@@ -23890,7 +23890,7 @@ Parameters:
 
   (`ArrayLike or DataArray`, default: `None` ) –
 
-  Floating coordinates for the `time` dimension. A named DataArray may depend on `time` and any additional nonspatial dimensions, independently of geometry. Select all timestamp dependencies before using a shared-time analysis. A 2D `(n_time, npose)` array or DataArray gives each pose its own real timestamps directly (poses acquired sequentially rather than simultaneously) rather than a single shared `time` axis: there is no single answer for "the" time of a `(pose, k, j, i)` voxel any more than there is a single answer for its `z`/`y`/`x` position, so `time` requires a scalar `pose` selection first, exactly like world coordinates already do. Requires a `pose` dimension in `dims` with a matching length. A 2D `time` is not itself an index (xarray dimension coordinates must be 1D), so `.sel(time=...)` is unavailable until a pose is selected; after that, `.set_xindex("time")` promotes the resulting 1D `time` back into a real, selectable index.
+  Floating coordinates for the `time` dimension. A named DataArray may depend on `time` and any additional nonspatial dimensions, independently of geometry. Select all timestamp dependencies before using a shared-time analysis. For sequential probe acquisitions, a 2D `(n_time, npose)` array supplies timestamps per pose, including when poses share one spatial grid. Its pose axis must match the length of `pose` in `dims`. Select a pose and use `.set_xindex("time")` on the resulting 1D coordinate before selecting by time label.
 - #### **`pose`**
 
   (`ArrayLike or DataArray`, default: `None` ) –
@@ -23955,7 +23955,7 @@ Parameters:
 
   (`tuple[str, ...]`, default: `None` ) –
 
-  Ordered nonspatial dimensions indexing the affine stack. Its shape must be `(*[sizes[d] for d in geometry_dims], 4, 4)`. A shared affine uses `()`. If not provided, 3D stacks use `("pose",)` when a `pose` dimension is present. Timing dependencies are independent of geometry dependencies.
+  Ordered nonspatial dimensions indexing the affine stack. Its shape must be `(*[sizes[d] for d in geometry_dims], 4, 4)`. A shared affine uses `()`, including when a `pose` dimension is present. If not provided, 3D stacks use `("pose",)` when a `pose` dimension is present. Timing dependencies are independent of geometry dependencies.
 - #### **`affines`**
 
   (`mapping[str, ArrayLike]`, default: `None` ) –
@@ -37679,9 +37679,10 @@ Current development version for the next ConfUSIus release.
 ### 💥 Breaking changes
 
 - Zarr loading requires `variable=` for stores with multiple data variables. Incremental Zarr writes are rejected to avoid inconsistent geometry metadata; save the complete array instead ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
-- Existing single-array Zarr recordings written by `cf.save` can be upgraded in place with the [metadata migration script](<https://confusius.tools/pr-preview/pr-569/downloads/migrate_voxeldata_zarr.py>). Run `python migrate_voxeldata_zarr.py recording.zarr` with the store closed to other writers. It records the affine dependencies, moves named frames and B-spline initialization to their new metadata fields, and refreshes consolidated metadata when present. Signal chunks are untouched. This script applies to the ordinary array format in Zarr v2 and v3 ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- Existing single-array Zarr recordings written by `cf.save` can be upgraded in place with the [metadata migration script](<https://confusius.tools/pr-preview/pr-569/downloads/migrate_voxeldata_zarr.py>). Run `python migrate_voxeldata_zarr.py recording.zarr` with the store closed to other writers. It records the affine dependencies, moves named frames into the VoxelData index metadata, and refreshes consolidated metadata when present. Signal chunks are untouched. This script applies to the ordinary array format in Zarr v2 and v3 ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - Geometry and Zarr persistence now come from the external `voxeldata[io]>=0.0.7` package. Use the flat `.vd` accessor instead of `.fusi.affine`, `.fusi.spacing`, `.fusi.origin`, or `.fusi.direction`. Named world frames live on the VoxelData index and are managed with `.vd.set_affine` and read with `.vd.affines[name]`, not DataArray attributes ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
-- Probe positions use `pose` with `geometry_dims=("pose",)`. Leading dimensions may appear in any order. Canonicalization places extra dimensions first and preserves the relative order of `time` and `pose`, including on Zarr save ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- B-spline control grids store their optional fixed-to-moving affine in `.vd.affines["bspline_initialization"]`. Registration uses it when reconstructing the complete transform for resampling ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- Probe positions use `pose`. A shared grid uses `geometry_dims=()`, and per-pose grids use `geometry_dims=("pose",)`. Leading dimensions may appear in any order. Canonicalization places extra dimensions first and preserves the relative order of `time` and `pose`, including on Zarr save ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - World transforms now use VoxelData's flat `.vd.translate`, `.vd.rotate`, `.vd.zoom`, and `.vd.flip` methods, not `.fusi` transform wrappers. Module-level affine functions are direct VoxelData re-exports. Bounds and centers return world-axis dictionaries enclosing all grids; select a geometry for grid-specific values. Use `.vd.world_units` / `.vd.set_world_units`, and `.vd.dt` for time sampling; `.vd.origin` and `.vd.spacing` describe spatial dimensions only ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - Use VoxelData's `.vd.extract_with_mask`, `.vd.extract_with_labels`, and `.vd.unmask` instead of `.fusi.extract`. `FUSIExtractAccessor` and `confusius.xarray.extract` are removed; module-level `confusius.extract` function re-exports remain available ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - `canonicalize_voxeldata` now normalizes and validates in one call, replacing `ensure_voxeldata`; its `.vd.canonicalize()` counterpart replaces `.vd.ensure()`. Use `.vd.get_relative_affine(other, via=...)` instead of `.vd.to(...)`, and `.vd.affines[name]` instead of `.vd.get_affine(name)`. Redundant accessor properties `world_dims`, `voxel_dims`, `fixed_voxel_coords`, and `scalings` are removed; advanced geometry state remains available through `.vd.index` ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).

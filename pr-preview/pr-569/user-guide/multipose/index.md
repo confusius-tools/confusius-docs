@@ -4,13 +4,13 @@
 
 In **multi-pose fUSI**, the ultrasound probe moves through a series of positions (or **poses**). At each pose, it acquires one or more images. Combining these images extends the field of view beyond a single probe position.
 
-Multiple fUSI systems support this approach, including Iconeus, EchoFrame, and AUTC. ConfUSIus represents multi-pose data with a `pose` dimension, each pose having its own time coordinate and spatial geometry.
+Multiple fUSI systems support this approach, including Iconeus, EchoFrame, and AUTC. ConfUSIus represents these acquisitions with a `pose` dimension. Spatial geometry and acquisition times can each be shared or vary by pose.
 
 ## The Multi-Pose Data Model
 
-Multi-pose arrays end in `(k, j, i)`, with leading dimensions in any order. Creation preserves that order. Canonicalization groups extra dimensions first, then keeps `time` and `pose` in their input order. Stacking separate poses in a time series creates `(...extra, time, pose, k, j, i)`. Probe geometry uses `geometry_dims=("pose",)` and the flat `.vd` accessor. Unlike an ordinary dimension, pose affects both spatial coordinates and acquisition times:
+Multi-pose arrays end in `(k, j, i)`, with leading dimensions in any order. Creation preserves that order. Canonicalization groups extra dimensions first, then keeps `time` and `pose` in their input order. Stacking separate poses in a time series creates `(...extra, time, pose, k, j, i)`.
 
-- **Geometry**: Each pose has its own voxel-to-world affine. World coordinates `(z, y,   x)` therefore have dimensions `(pose, k, j, i)`. Select a pose before selecting by world position, for example `data.isel(pose=0).sel(z=1.2)`. See [The VoxelData Model](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/#the-voxeldata-model>).
+- **Geometry.** Poses on the same grid can share a single `(4, 4)` affine with `geometry_dims=()`. When the grid varies by pose, pass an `(npose, 4, 4)` stack with `geometry_dims=("pose",)`. In that case select a pose before selecting by world position, for example `data.isel(pose=0).sel(z=1.2)`. See [The VoxelData Model](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/#the-voxeldata-model>).
 - **Timing**: When poses are acquired sequentially, their timestamps differ. The time coordinate then has dimensions `(time, pose)` rather than `(time,)`. Selecting one pose gives its 1D time coordinate:
 
   ```python
@@ -117,7 +117,7 @@ Matching integer chunks are sorted numerically and used as `pose` labels. Files 
 
 For other formats, you can build a multi-pose array in either of two ways.
 
-- **From a raw array:** Use `create_voxeldata` with a `pose` dimension, one `(4, 4)` affine per pose, and optional per-pose time origins (`t0`):
+- **From a raw array:** Use `create_voxeldata` with a `pose` dimension. This example supplies the affine and time origin for each position of a four-pose sweep:
 
   ```python
   multipose = cf.create_voxeldata(

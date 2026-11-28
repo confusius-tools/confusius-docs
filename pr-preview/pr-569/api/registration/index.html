@@ -6218,11 +6218,10 @@ returns an <code>xarray.DataArray</code> containing the B-spline control-point g
 dense deformation field. The first dimension is <code>component</code> with length 3,
 followed by spatial dimensions in ConfUSIus order (<code>("k", "j", "i")</code>). The
 coordinate values along each spatial axis are
-the world positions of the control points. Attributes include <code>type =
-"bspline_transform"</code>, the spline <code>order</code>, and the control-grid <code>direction</code>
-matrix. When an affine <code>initialization</code> was also supplied, the DataArray also
-includes <code>attrs["bspline_initialization"]</code> so that the full
-composite transform (pre-affine + B-spline) can be reconstructed for later
+the world positions of the control points. The spline order is stored in
+<code>attrs["order"]</code> and the control-grid orientation is available through
+<code>.vd.direction</code>. When supplied, <code>.vd.affines["bspline_initialization"]</code>
+holds the fixed-to-moving affine applied to the output of the spline during
 resampling.</p>
           </div>
         </li>

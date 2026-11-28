@@ -3892,18 +3892,17 @@
 <strong>poses</strong>). At each pose, it acquires one or more images. Combining these images extends
 the field of view beyond a single probe position.</p>
 <p>Multiple <abbr title="Functional Ultrasound Imaging">fUSI</abbr> systems support this approach, including Iconeus, EchoFrame, and <abbr title="Alan Urban Technology &amp; Consulting">AUTC</abbr>.
-ConfUSIus represents multi-pose data with a <code>pose</code> dimension, each pose having its own
-time coordinate and spatial geometry.</p>
+ConfUSIus represents these acquisitions with a <code>pose</code> dimension. Spatial geometry
+and acquisition times can each be shared or vary by pose.</p>
 <h2 id="the-multi-pose-data-model">The Multi-Pose Data Model<a class="headerlink" href="#the-multi-pose-data-model" title="Permanent link">&para;</a></h2>
 <p>Multi-pose arrays end in <code>(k, j, i)</code>, with leading dimensions in any order.
 Creation preserves that order. Canonicalization groups extra dimensions first, then
 keeps <code>time</code> and <code>pose</code> in their input order. Stacking separate poses in a time series
-creates <code>(...extra, time, pose, k, j, i)</code>. Probe geometry uses
-<code>geometry_dims=("pose",)</code> and the flat <code>.vd</code> accessor. Unlike an ordinary
-dimension, pose affects both spatial coordinates and acquisition times:</p>
+creates <code>(...extra, time, pose, k, j, i)</code>.</p>
 <ul>
-<li><strong>Geometry</strong>: Each pose has its own voxel-to-world affine. World coordinates <code>(z, y,
-  x)</code> therefore have dimensions <code>(pose, k, j, i)</code>. Select a pose before selecting by
+<li><strong>Geometry.</strong> Poses on the same grid can share a single <code>(4, 4)</code> affine with
+  <code>geometry_dims=()</code>. When the grid varies by pose, pass an <code>(npose, 4, 4)</code> stack
+  with <code>geometry_dims=("pose",)</code>. In that case select a pose before selecting by
   world position, for example <code>data.isel(pose=0).sel(z=1.2)</code>. See <a href="../voxeldata/#the-voxeldata-model">The VoxelData
   Model</a>.</li>
 <li>
@@ -4015,8 +4014,8 @@ workflow.</p>
 <ul>
 <li>
 <p><strong>From a raw array:</strong> Use <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;create_voxeldata&lt;/span&gt;" href="../../api/xarray/#confusius.xarray.create_voxeldata"><code>create_voxeldata</code></a> with
-  a <code>pose</code> dimension, one <code>(4, 4)</code> affine per pose, and optional per-pose time origins
-  (<code>t0</code>):</p>
+  a <code>pose</code> dimension. This example supplies the affine and time origin for each
+  position of a four-pose sweep:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">multipose</span> <span class="o">=</span> <span class="n">cf</span><span class="o">.</span><span class="n">create_voxeldata</span><span class="p">(</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="n">raw_power</span><span class="p">,</span>  <span class="c1"># Shape: (i, j, k, pose, time)</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="n">dims</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;i&quot;</span><span class="p">,</span> <span class="s2">&quot;j&quot;</span><span class="p">,</span> <span class="s2">&quot;k&quot;</span><span class="p">,</span> <span class="s2">&quot;pose&quot;</span><span class="p">,</span> <span class="s2">&quot;time&quot;</span><span class="p">),</span>

@@ -2884,7 +2884,7 @@ Parameters:
 
   (`ArrayLike or DataArray`, default: `None` ) –
 
-  Floating coordinates for the `time` dimension. A named DataArray may depend on `time` and any additional nonspatial dimensions, independently of geometry. Select all timestamp dependencies before using a shared-time analysis. A 2D `(n_time, npose)` array or DataArray gives each pose its own real timestamps directly (poses acquired sequentially rather than simultaneously) rather than a single shared `time` axis: there is no single answer for "the" time of a `(pose, k, j, i)` voxel any more than there is a single answer for its `z`/`y`/`x` position, so `time` requires a scalar `pose` selection first, exactly like world coordinates already do. Requires a `pose` dimension in `dims` with a matching length. A 2D `time` is not itself an index (xarray dimension coordinates must be 1D), so `.sel(time=...)` is unavailable until a pose is selected; after that, `.set_xindex("time")` promotes the resulting 1D `time` back into a real, selectable index.
+  Floating coordinates for the `time` dimension. A named DataArray may depend on `time` and any additional nonspatial dimensions, independently of geometry. Select all timestamp dependencies before using a shared-time analysis. For sequential probe acquisitions, a 2D `(n_time, npose)` array supplies timestamps per pose, including when poses share one spatial grid. Its pose axis must match the length of `pose` in `dims`. Select a pose and use `.set_xindex("time")` on the resulting 1D coordinate before selecting by time label.
 - #### **`pose`**
 
   (`ArrayLike or DataArray`, default: `None` ) –
@@ -2949,7 +2949,7 @@ Parameters:
 
   (`tuple[str, ...]`, default: `None` ) –
 
-  Ordered nonspatial dimensions indexing the affine stack. Its shape must be `(*[sizes[d] for d in geometry_dims], 4, 4)`. A shared affine uses `()`. If not provided, 3D stacks use `("pose",)` when a `pose` dimension is present. Timing dependencies are independent of geometry dependencies.
+  Ordered nonspatial dimensions indexing the affine stack. Its shape must be `(*[sizes[d] for d in geometry_dims], 4, 4)`. A shared affine uses `()`, including when a `pose` dimension is present. If not provided, 3D stacks use `("pose",)` when a `pose` dimension is present. Timing dependencies are independent of geometry dependencies.
 - #### **`affines`**
 
   (`mapping[str, ArrayLike]`, default: `None` ) –
