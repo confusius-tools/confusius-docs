@@ -10,7 +10,7 @@ volume = signals.vd.unmask(mask)
 
 Extraction works out of the box in VoxelData using Xarray. Flox acceleration and Dask-backed lazy arrays are optional backends there; ConfUSIus continues to install its existing analysis dependencies. VoxelData offers independent `accel` (flox) and `lazy` (Dask) extras, or `all` for both; no extra is needed for extraction.
 
-Binary masks flatten all their dimensions into `space`, including extra feature axes used by decomposition and multipose GLM. Labels are spatial-only, optionally stacked along `mask`. A shared spatial map requires identical physical grids across geometry dependencies not included in the mask. Label aggregation supports overlapping layers and negative or repeated layer ids. `unmask` reconstructs eagerly and positionally, preserving the mask's native labels, units, geometry, and named frames. With flox, median may need explicit spatial rechunking.
+Binary masks flatten all their dimensions into `space`, including extra feature axes used by decomposition and multipose GLM. Label maps likewise reduce all their dimensions, so a `(pose, k, j, i)` map pools each region across poses; a `mask` dimension stacks layers instead. A shared spatial map requires identical physical grids across geometry dependencies not included in the mask. Label aggregation supports overlapping layers and negative or repeated layer ids. `unmask` reconstructs eagerly and positionally, preserving the mask's native labels, units, geometry, and named frames. With flox, median may need explicit spatial rechunking.
 
 ## extract\_with\_mask
 
@@ -87,7 +87,7 @@ Parameters:
 
   (`DataArray`) –
 
-  Spatial VoxelData label map with dimensions `(k, j, i)`, or stacked masks with dimensions `(mask, k, j, i)`. Each stacked layer must contain exactly one distinct nonzero value. Geometry, units, and native voxel labels must match the data. Select varying data geometry before using a shared map.
+  VoxelData label map with dimensions `(k, j, i)`, optionally preceded by nonspatial data dimensions such as `(view, k, j, i)` when grids differ along them, and optionally stacked along `mask`. Every label dimension other than `mask` is reduced: a region pools the samples carrying its id across all of them. Each stacked layer must contain exactly one distinct nonzero value. Geometry, units, and labels on shared dimensions must match the data. A map without a geometry dimension of the data is shared along it, which requires equal grids; otherwise include that dimension in the map or select a geometry first.
 - ### **`reduction`**
 
   (`(mean, sum, median, min, max, var, std)`, default: `"mean"` ) –
@@ -98,7 +98,7 @@ Returns:
 
 - `DataArray` –
 
-  Region-aggregated samples, retaining nonspatial dimensions and replacing native voxel dimensions with `region`.
+  Region-aggregated samples, retaining data dimensions absent from the labels and replacing the others with `region`.
 
 Raises:
 
@@ -107,7 +107,7 @@ Raises:
   If labels are not an integer VoxelData array.
 - `ValueError` –
 
-  If grids do not match, dimensions or reduction are unsupported, labels are all background, or a stacked layer has zero or multiple distinct ids.
+  If grids do not match, labels have a dimension other than `mask` that data lacks, the reduction is unsupported, labels are all background, or a stacked layer has zero or multiple distinct ids.
 
 > [!NOTE]
 >

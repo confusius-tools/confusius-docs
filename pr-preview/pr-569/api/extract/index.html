@@ -3962,9 +3962,10 @@ Dask-backed lazy arrays are optional backends there; ConfUSIus continues to inst
 its existing analysis dependencies. VoxelData offers independent <code>accel</code> (flox)
 and <code>lazy</code> (Dask) extras, or <code>all</code> for both; no extra is needed for extraction.</p>
 <p>Binary masks flatten all their dimensions into <code>space</code>, including extra feature
-axes used by decomposition and multipose <abbr title="General Linear Model">GLM</abbr>. Labels are spatial-only, optionally
-stacked along <code>mask</code>. A shared spatial map requires identical physical grids
-across geometry dependencies not included in the mask.
+axes used by decomposition and multipose <abbr title="General Linear Model">GLM</abbr>. Label maps likewise reduce all their
+dimensions, so a <code>(pose, k, j, i)</code> map pools each region across poses; a <code>mask</code>
+dimension stacks layers instead. A shared spatial map requires identical physical
+grids across geometry dependencies not included in the mask.
 Label aggregation supports overlapping layers and negative or repeated layer ids.
 <code>unmask</code> reconstructs eagerly and positionally, preserving the mask's native labels,
 units, geometry, and named frames. With flox, median may need explicit spatial
@@ -4110,10 +4111,15 @@ coordinate, even when layers reuse the same integer id or overlap.</p>
 <a href="#voxeldata.extract.labels.extract_with_labels(labels)" class="headerlink" title="Permanent link">&para;</a></h3>              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;xarray.DataArray&lt;/code&gt;" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray">DataArray</a></code>)
           –
           <div class="doc-md-description">
-            <p>Spatial VoxelData label map with dimensions <code>(k, j, i)</code>, or stacked masks
-with dimensions <code>(mask, k, j, i)</code>. Each stacked layer must contain exactly
-one distinct nonzero value. Geometry, units, and native voxel labels must
-match the data. Select varying data geometry before using a shared map.</p>
+            <p>VoxelData label map with dimensions <code>(k, j, i)</code>, optionally preceded by
+nonspatial data dimensions such as <code>(view, k, j, i)</code> when grids differ
+along them, and optionally stacked along <code>mask</code>. Every label dimension
+other than <code>mask</code> is reduced: a region pools the samples carrying its id
+across all of them. Each stacked layer must contain exactly one distinct
+nonzero value. Geometry, units, and labels on shared dimensions must
+match the data. A map without a geometry dimension of the data is shared
+along it, which requires equal grids; otherwise include that dimension
+in the map or select a geometry first.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -4135,8 +4141,8 @@ match the data. Select varying data geometry before using a shared map.</p>
               <code><a class="autorefs autorefs-external" title="&lt;code&gt;xarray.DataArray&lt;/code&gt;" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray">DataArray</a></code>
           –
           <div class="doc-md-description">
-            <p>Region-aggregated samples, retaining nonspatial dimensions and replacing
-native voxel dimensions with <code>region</code>.</p>
+            <p>Region-aggregated samples, retaining data dimensions absent from the
+labels and replacing the others with <code>region</code>.</p>
           </div>
         </li>
     </ul>
@@ -4155,8 +4161,9 @@ native voxel dimensions with <code>region</code>.</p>
               <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
             –
           <div class="doc-md-description">
-            <p>If grids do not match, dimensions or reduction are unsupported, labels
-are all background, or a stacked layer has zero or multiple distinct ids.</p>
+            <p>If grids do not match, labels have a dimension other than <code>mask</code> that
+data lacks, the reduction is unsupported, labels are all background, or
+a stacked layer has zero or multiple distinct ids.</p>
           </div>
         </li>
     </ul>

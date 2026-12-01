@@ -2450,6 +2450,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#voxeldata.accessors.VoxelDataAccessor.convert_world_units" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;convert_world_units
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#voxeldata.accessors.VoxelDataAccessor.extract_with_labels" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -5014,6 +5025,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;canonicalize
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#voxeldata.accessors.VoxelDataAccessor.convert_world_units" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;convert_world_units
       </span>
     </span>
   </a>
@@ -11642,6 +11664,13 @@ import them from <code>voxeldata</code>.</p>
             </div>
           </li>
           <li class="doc-section-item field-body">
+            <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;convert_world_units&lt;/span&gt; (&lt;code&gt;voxeldata.accessors.VoxelDataAccessor.convert_world_units&lt;/code&gt;)" href="./#voxeldata.accessors.VoxelDataAccessor.convert_world_units">convert_world_units</a></code></b>
+            –
+            <div class="doc-md-description">
+              <p>Express the geometry in another length unit, keeping physical positions.</p>
+            </div>
+          </li>
+          <li class="doc-section-item field-body">
             <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;extract_with_labels&lt;/span&gt; (&lt;code&gt;voxeldata.accessors.VoxelDataAccessor.extract_with_labels&lt;/code&gt;)" href="./#voxeldata.accessors.VoxelDataAccessor.extract_with_labels">extract_with_labels</a></code></b>
             –
             <div class="doc-md-description">
@@ -11715,7 +11744,7 @@ import them from <code>voxeldata</code>.</p>
             <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;set_world_units&lt;/span&gt; (&lt;code&gt;voxeldata.accessors.VoxelDataAccessor.set_world_units&lt;/code&gt;)" href="./#voxeldata.accessors.VoxelDataAccessor.set_world_units">set_world_units</a></code></b>
             –
             <div class="doc-md-description">
-              <p>Change the world coordinate unit.</p>
+              <p>Relabel the world coordinate unit without rescaling the geometry.</p>
             </div>
           </li>
           <li class="doc-section-item field-body">
@@ -11950,7 +11979,8 @@ import them from <code>voxeldata</code>.</p>
           –
           <div class="doc-md-description">
             <p>Copy of the named frames mapping the current world frame to each
-named frame. Use <code>set_affine</code> and <code>remove_affine</code> to update the index;
+named frame, both expressed in <code>world_units</code>. Use <code>set_affine</code> and
+<code>remove_affine</code> to update the index;
 changing the returned dictionary or its matrices has no effect on it.</p>
           </div>
         </li>
@@ -12634,6 +12664,81 @@ voxel-to-world index.</p>
 <div class="doc doc-object doc-function">
 
 
+<h3 id="voxeldata.accessors.VoxelDataAccessor.convert_world_units" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">convert_world_units</span>
+
+
+<a href="#voxeldata.accessors.VoxelDataAccessor.convert_world_units" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">convert_world_units</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;units&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;voxeldata.accessors.VoxelDataAccessor.convert_world_units(units)&lt;/code&gt;)" href="./#voxeldata.accessors.VoxelDataAccessor.convert_world_units(units)">units</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;inplace&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;voxeldata.accessors.VoxelDataAccessor.convert_world_units(inplace)&lt;/code&gt;)" href="./#voxeldata.accessors.VoxelDataAccessor.convert_world_units(inplace)">inplace</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;xarray.DataArray&lt;/code&gt;" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray">DataArray</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Express the geometry in another length unit, keeping physical positions.</p>
+<p>The voxel-to-world affine and the translations of named frames are
+rescaled, so every voxel stays at the same physical place: a grid with
+1 mm spacing becomes a grid with 1000 um spacing. Samples and native
+voxel labels are unchanged. Use <code>set_world_units</code> instead to relabel the
+unit without rescaling.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<h4 id="voxeldata.accessors.VoxelDataAccessor.convert_world_units(units)" class="doc doc-heading doc-heading-parameter">              <b><code>units</code></b>
+<a href="#voxeldata.accessors.VoxelDataAccessor.convert_world_units(units)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>Target length unit: <code>"mm"</code>, <code>"cm"</code>, <code>"m"</code>, <code>"um"</code>/<code>"µm"</code>, or <code>"nm"</code>.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+<h4 id="voxeldata.accessors.VoxelDataAccessor.convert_world_units(inplace)" class="doc doc-heading doc-heading-parameter">              <b><code>inplace</code></b>
+<a href="#voxeldata.accessors.VoxelDataAccessor.convert_world_units(inplace)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>False</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Whether to modify the DataArray in-place, requiring all native voxel dims.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="&lt;code&gt;xarray.DataArray&lt;/code&gt;" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray">DataArray</a></code>
+          –
+          <div class="doc-md-description">
+            <p>DataArray whose world coordinates and named frames use <code>units</code>.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If the current or target unit is not a recognized length unit, or the
+DataArray has no voxel-to-world index.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="voxeldata.accessors.VoxelDataAccessor.extract_with_labels" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">extract_with_labels</span>
 
@@ -12659,8 +12764,9 @@ voxel-to-world index.</p>
 <a href="#voxeldata.accessors.VoxelDataAccessor.extract_with_labels(labels)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;xarray.DataArray&lt;/code&gt;" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray">DataArray</a></code>)
           –
           <div class="doc-md-description">
-            <p>Spatial integer VoxelData label map, optionally stacked along <code>mask</code>.
-Background zero is excluded. Physical grids must agree.</p>
+            <p>Integer VoxelData label map, optionally spanning nonspatial data
+dimensions and stacked along <code>mask</code>. Background zero is excluded.
+Physical grids must agree.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -12930,7 +13036,8 @@ voxel and requires selecting all geometry dependencies first.</p>
               <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
             –
           <div class="doc-md-description">
-            <p>If either array lacks voxel-to-world geometry.</p>
+            <p>If either array lacks voxel-to-world geometry, or their world units
+differ.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -13259,7 +13366,9 @@ voxel and requires selecting all geometry dependencies first.</p>
 <a href="#voxeldata.accessors.VoxelDataAccessor.set_affine(affine)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;numpy.typing.ArrayLike&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/typing.html#numpy.typing.ArrayLike">ArrayLike</a></code>)
           –
           <div class="doc-md-description">
-            <p>Homogeneous <code>(4, 4)</code> frame, or a full stack in <code>geometry_dims</code> order.</p>
+            <p>Homogeneous <code>(4, 4)</code> frame, or a full stack in <code>geometry_dims</code> order,
+mapping world coordinates to the named frame. Both sides use
+<code>world_units</code>: a frame has no unit of its own.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -13408,7 +13517,8 @@ affine uses <code>()</code>. Stacks always require explicit names.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Change the world coordinate unit.</p>
+        <p>Relabel the world coordinate unit without rescaling the geometry.</p>
+<p>Use <code>convert_world_units</code> to change unit while keeping physical positions.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -14454,7 +14564,7 @@ world coordinates.</p>
               <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
             –
           <div class="doc-md-description">
-            <p>If either array lacks voxel-to-world geometry.</p>
+            <p>If either array lacks voxel-to-world geometry, or their world units differ.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">

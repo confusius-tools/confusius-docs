@@ -5303,7 +5303,7 @@
   unsupported: per-pose stores fail to load, and other stores load without their
   named frames, with a warning for recordings
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
-<li>Geometry and Zarr persistence now come from the external <code>voxeldata[io]&gt;=0.0.8</code>
+<li>Geometry and Zarr persistence now come from the external <code>voxeldata[io]&gt;=0.0.9</code>
   package. Use the flat <code>.vd</code> accessor instead of <code>.fusi.affine</code>, <code>.fusi.spacing</code>, <code>.fusi.origin</code>, or
   <code>.fusi.direction</code>. Named world frames live on the VoxelData index and are
   managed with <code>.vd.set_affine</code> and read with <code>.vd.affines[name]</code>, not DataArray attributes
@@ -5350,10 +5350,6 @@
   <code>.vd.set_voxel_to_world()</code> drops existing named frames with a warning unless
   <code>named_affines</code> is passed
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
-<li><code>extract_with_labels</code> takes spatial label maps only, optionally stacked along
-  <code>mask</code>. A label map with a <code>pose</code> dimension is rejected; select each pose and
-  extract it separately
-  (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 <li><code>smooth_volume</code> only smooths the voxel dimensions <code>k</code>, <code>j</code>, and <code>i</code>. A scalar
   <code>fwhm</code> no longer smooths other non-<code>time</code> dimensions such as <code>pose</code>, and a
   <code>fwhm</code> dict naming any other dimension, including <code>time</code>, raises
@@ -5372,11 +5368,15 @@
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</p>
 </li>
 <li>
-<p><code>pose</code> labels only need to be unique: they may be strings or unsorted numbers,
-  including in <code>stack_poses</code>. Saving poses as NIfTI chunks still requires
-  non-negative integers, and its error names the relabelling call
+<p>Arrays in different world units no longer combine silently: they raise, and
+  <code>.vd.convert_world_units("mm")</code> converts one explicitly, rescaling its affine
+  and named frames. <code>.vd.set_world_units()</code> only relabels the unit
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</p>
 </li>
+<li><code>pose</code> labels only need to be unique: they may be strings or unsorted numbers,
+  including in <code>stack_poses</code>. Saving poses as NIfTI chunks still requires
+  non-negative integers, and its error names the relabelling call
+  (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 </ul>
 <h3 id="fixes"><img alt="🐛" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f41b.svg" title=":bug:" /> Fixes<a class="headerlink" href="#fixes" title="Permanent link">&para;</a></h3>
 <ul>

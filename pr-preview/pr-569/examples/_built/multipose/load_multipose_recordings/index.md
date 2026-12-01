@@ -283,7 +283,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x791ea9678050>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x76be8d1a8110>
     ```
 - [ ] Attributes: (24)
 
@@ -724,7 +724,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x791e97797000>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x76be792a2cf0>
     ```
 - [ ] Attributes: (24)
 
@@ -839,7 +839,7 @@ plotter = cf.plotting.plot_volume(
 
 ---
 
-**Total running time:** 17.0 s
+**Total running time:** 16.9 s
 
 [Launch in Binder](<https://mybinder.org/v2/gh/confusius-tools/confusius/feat/voxeldata-integration?urlpath=lab/tree/docs/examples/03_multipose/01_load_multipose_recordings.py>) [Download .py](<https://confusius.tools/pr-preview/pr-569/examples/_built/multipose/load_multipose_recordings.py>) [Download .ipynb](<https://confusius.tools/pr-preview/pr-569/examples/_built/multipose/load_multipose_recordings.ipynb>)
 

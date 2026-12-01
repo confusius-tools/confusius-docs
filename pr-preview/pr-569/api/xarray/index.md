@@ -2805,6 +2805,9 @@ Methods:
 - **`canonicalize`** –
 
   Return a canonical, validated VoxelData array.
+- **`convert_world_units`** –
+
+  Express the geometry in another length unit, keeping physical positions.
 - **`extract_with_labels`** –
 
   Aggregate samples by integer regions or overlapping mask layers.
@@ -2837,7 +2840,7 @@ Methods:
   Attach a new voxel-to-world affine.
 - **`set_world_units`** –
 
-  Change the world coordinate unit.
+  Relabel the world coordinate unit without rescaling the geometry.
 - **`translate`** –
 
   Translate world geometry without resampling.
@@ -2902,7 +2905,7 @@ Returns:
 
 - `dict[str, ndarray]` –
 
-  Copy of the named frames mapping the current world frame to each named frame. Use `set_affine` and `remove_affine` to update the index; changing the returned dictionary or its matrices has no effect on it.
+  Copy of the named frames mapping the current world frame to each named frame, both expressed in `world_units`. Use `set_affine` and `remove_affine` to update the index; changing the returned dictionary or its matrices has no effect on it.
 
 ### bounding\_box
 
@@ -3186,6 +3189,43 @@ Returns:
 
   Canonical, validated VoxelData array.
 
+### convert\_world\_units
+
+```python
+convert_world_units(
+    units: str, *, inplace: bool = False
+) -> DataArray
+```
+
+Express the geometry in another length unit, keeping physical positions.
+
+The voxel-to-world affine and the translations of named frames are rescaled, so every voxel stays at the same physical place: a grid with 1 mm spacing becomes a grid with 1000 um spacing. Samples and native voxel labels are unchanged. Use `set_world_units` instead to relabel the unit without rescaling.
+
+Parameters:
+
+- #### **`units`**
+
+  (`str`) –
+
+  Target length unit: `"mm"`, `"cm"`, `"m"`, `"um"`/`"µm"`, or `"nm"`.
+- #### **`inplace`**
+
+  (`bool`, default: `False` ) –
+
+  Whether to modify the DataArray in-place, requiring all native voxel dims.
+
+Returns:
+
+- `DataArray` –
+
+  DataArray whose world coordinates and named frames use `units`.
+
+Raises:
+
+- `ValueError` –
+
+  If the current or target unit is not a recognized length unit, or the DataArray has no voxel-to-world index.
+
 ### extract\_with\_labels
 
 ```python
@@ -3205,7 +3245,7 @@ Parameters:
 
   (`DataArray`) –
 
-  Spatial integer VoxelData label map, optionally stacked along `mask`. Background zero is excluded. Physical grids must agree.
+  Integer VoxelData label map, optionally spanning nonspatial data dimensions and stacked along `mask`. Background zero is excluded. Physical grids must agree.
 - #### **`reduction`**
 
   (`('mean', 'sum', 'median', 'min', 'max', 'var', 'std')`, default: `"mean"` ) –
@@ -3343,7 +3383,7 @@ Raises:
 
 - `ValueError` –
 
-  If either array lacks voxel-to-world geometry.
+  If either array lacks voxel-to-world geometry, or their world units differ.
 - `KeyError` –
 
   If `via` is not a named affine on either array's index.
@@ -3512,7 +3552,7 @@ Parameters:
 
   (`ArrayLike`) –
 
-  Homogeneous `(4, 4)` frame, or a full stack in `geometry_dims` order.
+  Homogeneous `(4, 4)` frame, or a full stack in `geometry_dims` order, mapping world coordinates to the named frame. Both sides use `world_units`: a frame has no unit of its own.
 - #### **`inplace`**
 
   (`bool`, default: `False` ) –
@@ -3584,7 +3624,9 @@ set_world_units(
 ) -> DataArray
 ```
 
-Change the world coordinate unit.
+Relabel the world coordinate unit without rescaling the geometry.
+
+Use `convert_world_units` to change unit while keeping physical positions.
 
 Parameters:
 
@@ -4122,7 +4164,7 @@ Raises:
 
 - `ValueError` –
 
-  If either array lacks voxel-to-world geometry.
+  If either array lacks voxel-to-world geometry, or their world units differ.
 - `KeyError` –
 
   If `via` is not a named affine on either array's index.
