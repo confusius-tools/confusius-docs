@@ -9,9 +9,6 @@ Modules:
 - **`accessors`** –
 
   Xarray accessor for fUSI-specific operations.
-- **`affine`** –
-
-  World-space transforms and geometry summaries re-exported from VoxelData.
 - **`connectivity`** –
 
   Xarray accessor for connectivity analysis.
@@ -54,67 +51,18 @@ Classes:
 
 Functions:
 
-- **`apply_affine`** –
-
-  Apply a world-space affine to a DataArray's world coordinates.
-- **`apply_flip`** –
-
-  Reflect world geometry without reversing or resampling the voxel array.
-- **`apply_rotation`** –
-
-  Rotate world geometry without resampling.
-- **`apply_translation`** –
-
-  Translate world geometry without resampling or changing voxel labels.
-- **`apply_zoom`** –
-
-  Rescale world geometry without resampling.
 - **`create_voxeldata`** –
 
   Build a VoxelData array from a raw array.
 - **`db_scale`** –
 
   Convert data to decibel scale relative to maximum value.
-- **`get_bounding_box`** –
-
-  Return the world-space bounding box of a VoxelData array.
-- **`get_geometry_center`** –
-
-  Return the midpoint of the world-space box enclosing all grids.
-- **`get_relative_affine`** –
-
-  Return the affine mapping `da`'s world space into `other`'s.
 - **`log_scale`** –
 
   Apply natural logarithm to data.
 - **`power_scale`** –
 
   Apply power scaling to data.
-- **`reindex_voxels`** –
-
-  Rebase voxel coordinates to dense positions without moving world coordinates.
-- **`reindex_voxels_like`** –
-
-  Rebase voxel coordinates onto `reference`'s voxel labels.
-
-Attributes:
-
-- **`TransformCenter`** (`TypeAlias`) –
-
-  Transform pivot: a named point or an explicit world `(z, y, x)` point.
-
-### TransformCenter
-
-```python
-TransformCenter: TypeAlias = (
-    Literal["origin", "geometry"]
-    | Sequence[float]
-    | Mapping[str, float]
-    | np.ndarray
-)
-```
-
-Transform pivot: a named point or an explicit world `(z, y, x)` point.
 
 ### FUSIAccessor
 
@@ -1396,7 +1344,7 @@ Examples:
 >>> # … paint labels in the viewer …
 >>> label_map = pwd.mean("time").fusi.plot.extract_labels_from_layer(labels_layer)
 >>> # Use the label map for region-based analysis.
->>> from confusius.extract import extract_with_labels
+>>> from voxeldata.extract import extract_with_labels
 >>> signals = extract_with_labels(pwd, label_map)
 ```
 
@@ -2552,279 +2500,6 @@ Examples:
 array([1., 2., 3., 4.])
 ```
 
-### apply\_affine
-
-```python
-apply_affine(
-    da: DataArray,
-    affine: NDArray[float64] | str,
-    inplace: bool = False,
-    *,
-    geometry_dims: tuple[str, ...] | None = None,
-) -> DataArray
-```
-
-Apply a world-space affine to a DataArray's world coordinates.
-
-The transform is composed into the DataArray's `VoxelToWorldIndex`, derived world coordinates are regenerated, and named affine frames on that index are re-expressed against the new world frame.
-
-Parameters:
-
-- #### **`da`**
-
-  (`DataArray`) –
-
-  Input scan with voxel-to-world geometry (a `VoxelToWorldIndex`).
-- #### **`affine`**
-
-  (`(4, 4) numpy.ndarray or str`) –
-
-  Homogeneous world-space affine matrix to apply. If a string, it is looked up among the index's named affine frames.
-- #### **`inplace`**
-
-  (`bool`, default: `False` ) –
-
-  Whether to modify the DataArray in-place, requiring all native voxel dims.
-- #### **`geometry_dims`**
-
-  (`tuple[str, ...]`, default: `None` ) –
-
-  Named batch axes of a NumPy action. Omitted stacked actions use the existing geometry dimensions; shared actions use `()`. Explicit axes may select any nonspatial dimensions and are aligned by name.
-
-Returns:
-
-- `DataArray` –
-
-  `da` with updated spatial coordinates and updated named affine frames. No frame is removed: when `affine` is a string, that frame is kept as the identity, since the world frame now is that named space. Scalar-selected voxel dimensions are restored unless modifying in place.
-
-Raises:
-
-- `ValueError` –
-
-  If `da` lacks voxel-to-world geometry, if `affine` is invalid or has an incompatible shape, or if in-place mutation would restore voxel dimensions.
-- `KeyError` –
-
-  If `affine` is a string not present among the index's named affines.
-
-Examples:
-
-```pycon
->>> import numpy as np
->>> from voxeldata import create_voxeldata
->>> data = create_voxeldata(
-...     np.zeros((3, 4, 5)), dims=("k", "j", "i"), voxel_to_world=np.eye(4)
-... )
->>> shift = np.eye(4)
->>> shift[:3, 3] = [10.0, 5.0, 0.0]
->>> result = apply_affine(data, shift)
->>> float(result.coords["x"].isel(k=0, j=0, i=0))
-10.0
-```
-
-### apply\_flip
-
-```python
-apply_flip(
-    data: DataArray,
-    axis: str,
-    *,
-    center: TransformCenter = "geometry",
-    inplace: bool = False,
-) -> DataArray
-```
-
-Reflect world geometry without reversing or resampling the voxel array.
-
-Parameters:
-
-- #### **`data`**
-
-  (`DataArray`) –
-
-  VoxelData array to transform.
-- #### **`axis`**
-
-  (`str`) –
-
-  Distinct world axis names, such as `"x"` or `"yx"`. Order is irrelevant.
-- #### **`center`**
-
-  (`(origin, geometry)`, default: `"origin"` ) –
-
-  Shared pivot: the center of the box enclosing all grids, the first sampled voxel (`"origin"`, requiring selection of all geometry dependencies), or an explicit world point in `(z, y, x)` order. Mappings require `z`, `y`, `x` keys; extra keys are ignored. Coordinates use `data.vd.world_units`.
-- #### **`inplace`**
-
-  (`bool`, default: `False` ) –
-
-  Whether to modify the original array, requiring all native voxel dims.
-
-Returns:
-
-- `DataArray` –
-
-  Reflected array with unchanged samples and labels, and re-expressed frames. Scalar-selected voxel dims are restored unless modifying in place.
-
-Raises:
-
-- `ValueError` –
-
-  If axes are empty, repeated, or invalid, or center or geometry is invalid. A geometry center requires regular voxel coordinates.
-
-### apply\_rotation
-
-```python
-apply_rotation(
-    data: DataArray,
-    angle: ArrayLike,
-    axis: str | ArrayLike,
-    *,
-    center: TransformCenter = "geometry",
-    degrees: bool = True,
-    inplace: bool = False,
-) -> DataArray
-```
-
-Rotate world geometry without resampling.
-
-Rotations follow the right-hand rule in ordered world `(z, y, x)` coordinates: +90 degrees about `x` maps `+z` onto `+y`.
-
-Parameters:
-
-- #### **`data`**
-
-  (`DataArray`) –
-
-  VoxelData array to transform.
-- #### **`angle`**
-
-  (`float or (N,) array-like`) –
-
-  Angle, or one angle per axis name.
-- #### **`axis`**
-
-  (`str or (3,) array-like`) –
-
-  World axis names, such as `"x"` or `"zyx"`, or a nonzero world vector. Names rotate left to right about fixed world axes and may repeat.
-- #### **`center`**
-
-  (`(origin, geometry)`, default: `"origin"` ) –
-
-  Shared pivot in world units. `"geometry"` is the midpoint of the box enclosing all grids. `"origin"` is the first sampled voxel and requires selecting all geometry dependencies first. An explicit `(z, y, x)` point or mapping with `z`, `y`, `x` keys also gives a shared pivot. Extra mapping keys are ignored.
-- #### **`degrees`**
-
-  (`bool`, default: `True` ) –
-
-  Whether to interpret angles in degrees rather than radians.
-- #### **`inplace`**
-
-  (`bool`, default: `False` ) –
-
-  Whether to modify the original array, requiring all native voxel dims.
-
-Returns:
-
-- `DataArray` –
-
-  Rotated array with unchanged samples and labels, and re-expressed frames. Scalar-selected voxel dims are restored unless modifying in place.
-
-Raises:
-
-- `ValueError` –
-
-  If angles, axes, center, or geometry are invalid. A geometry center requires regular voxel coordinates.
-
-### apply\_translation
-
-```python
-apply_translation(
-    data: DataArray,
-    translation: ArrayLike,
-    *,
-    inplace: bool = False,
-) -> DataArray
-```
-
-Translate world geometry without resampling or changing voxel labels.
-
-Parameters:
-
-- #### **`data`**
-
-  (`DataArray`) –
-
-  VoxelData array to transform.
-- #### **`translation`**
-
-  (`(3,) array-like`) –
-
-  Translation in world `(z, y, x)` order, in `data.vd.world_units`.
-- #### **`inplace`**
-
-  (`bool`, default: `False` ) –
-
-  Whether to modify the original array, requiring all native voxel dims.
-
-Returns:
-
-- `DataArray` –
-
-  Translated array, with named frames re-expressed in the new world frame. Scalar-selected voxel dims are restored unless modifying in place.
-
-Raises:
-
-- `ValueError` –
-
-  If translation is not a finite real vector or geometry is invalid.
-
-### apply\_zoom
-
-```python
-apply_zoom(
-    data: DataArray,
-    zoom: ArrayLike,
-    *,
-    center: TransformCenter = "geometry",
-    inplace: bool = False,
-) -> DataArray
-```
-
-Rescale world geometry without resampling.
-
-Parameters:
-
-- #### **`data`**
-
-  (`DataArray`) –
-
-  VoxelData array to transform.
-- #### **`zoom`**
-
-  (`float or (3,) array-like`) –
-
-  Nonzero finite scale factors in world `(z, y, x)` order. A scalar scales every axis. Negative factors reflect; unequal factors can shear an oblique voxel grid. Rotation and anisotropic zoom do not generally commute.
-- #### **`center`**
-
-  (`(origin, geometry)`, default: `"origin"` ) –
-
-  Shared pivot: the center of the box enclosing all grids, the first sampled voxel (`"origin"`, requiring selection of all geometry dependencies), or an explicit world point in `(z, y, x)` order. Mappings require `z`, `y`, `x` keys; extra keys are ignored. Coordinates use `data.vd.world_units`.
-- #### **`inplace`**
-
-  (`bool`, default: `False` ) –
-
-  Whether to modify the original array, requiring all native voxel dims.
-
-Returns:
-
-- `DataArray` –
-
-  Rescaled array with unchanged samples and labels, and re-expressed frames. Scalar-selected voxel dims are restored unless modifying in place.
-
-Raises:
-
-- `ValueError` –
-
-  If factors are zero or invalid, or center or geometry is invalid. A geometry center requires regular voxel coordinates.
-
 ### create\_voxeldata
 
 ```python
@@ -2929,7 +2604,7 @@ Parameters:
 
   (`sequence[float]`, default: `None` ) –
 
-  World spacing in `k/j/i` order. Mutually exclusive with `voxel_to_world`.
+  World spacing in `k/j/i` order. Mutually exclusive with `voxel_to_world`. Describes a single grid, so it cannot be used with a `pose` dimension.
 - #### **`origin`**
 
   (`sequence[float]`, default: `None` ) –
@@ -2949,7 +2624,7 @@ Parameters:
 
   (`tuple[str, ...]`, default: `None` ) –
 
-  Ordered nonspatial dimensions indexing the affine stack. Its shape must be `(*[sizes[d] for d in geometry_dims], 4, 4)`. A shared affine uses `()`, including when a `pose` dimension is present. If not provided, 3D stacks use `("pose",)` when a `pose` dimension is present. Timing dependencies are independent of geometry dependencies.
+  Ordered nonspatial dimensions indexing the affine stack. Its shape must be `(*[sizes[d] for d in geometry_dims], 4, 4)`. A shared affine uses `()`. A `pose` dimension must be one of them: every pose carries its own affine. If not provided, 3D stacks use `("pose",)` when a `pose` dimension is present. Timing dependencies are independent of geometry dependencies.
 - #### **`affines`**
 
   (`mapping[str, ArrayLike]`, default: `None` ) –
@@ -3029,121 +2704,6 @@ Examples:
 >>> db_scale(data, factor=20)
 ```
 
-### get\_bounding\_box
-
-```python
-get_bounding_box(
-    data: DataArray,
-) -> dict[str, tuple[float, float]]
-```
-
-Return the world-space bounding box of a VoxelData array.
-
-The box encloses the full extent of every voxel, not just the voxel centers: the voxel-coordinate range of each `k`/`j`/`i` dim is extended by half a voxel at both ends before mapping through the voxel-to-world affine. The voxel size is `get_array_spacing` (so a singleton dim spans one voxel, and irregular voxel coordinates are rejected). The result is exact for any affine, including oblique ones, without materializing the lazily derived world coordinates: each world coordinate is an affine function of the voxel coordinates, so its extremes over the grid are attained at the corners of the (extended) voxel-coordinate box. For stacked geometry, the box encloses all grids. Select geometry dependencies first for a grid-specific bounding box.
-
-Parameters:
-
-- #### **`data`**
-
-  (`DataArray`) –
-
-  VoxelData array, normalized with canonicalize\_voxeldata (scalar-indexed voxel dims are restored as singletons before computing the bounds).
-
-Returns:
-
-- `dict[str, tuple[float, float]]` –
-
-  World coordinate names `z`, `y`, `x` mapped to `(min, max)` bounds in `.vd.world_units`. The bounds enclose all geometries.
-
-Raises:
-
-- `TypeError` –
-
-  If `data` is not an `xarray.DataArray`.
-- `ValueError` –
-
-  If `data` is not a valid VoxelData array, or if a voxel dim has irregular coordinates (no defined voxel extent).
-
-Examples:
-
-```pycon
->>> bbox = get_bounding_box(volume)
->>> bbox["z"][0]
-```
-
-### get\_geometry\_center
-
-```python
-get_geometry_center(data: DataArray) -> dict[str, float]
-```
-
-Return the midpoint of the world-space box enclosing all grids.
-
-Parameters:
-
-- #### **`data`**
-
-  (`DataArray`) –
-
-  VoxelData array, including cropped or scalar-selected voxel dimensions.
-
-Returns:
-
-- `dict[str, float]` –
-
-  Shared center keyed by `z`, `y`, `x`, in `.vd.world_units`. Select geometry dependencies first for a grid-specific center.
-
-Raises:
-
-- `ValueError` –
-
-  If the array is invalid or voxel coordinates are irregular.
-
-### get\_relative\_affine
-
-```python
-get_relative_affine(
-    da: DataArray, other: DataArray, via: str
-) -> NDArray[float64]
-```
-
-Return the affine mapping `da`'s world space into `other`'s.
-
-Computes `inv(other_named[via]) @ da_named[via]`, giving the transform that takes coordinates expressed in `da`'s world frame and expresses them in `other`'s world frame. Both arrays must carry a named affine frame `via` on their `VoxelToWorldIndex`.
-
-Parameters:
-
-- #### **`da`**
-
-  (`DataArray`) –
-
-  The source scan (origin world space).
-- #### **`other`**
-
-  (`DataArray`) –
-
-  The scan whose world space is the target.
-- #### **`via`**
-
-  (`str`) –
-
-  Named affine frame shared by both world spaces (e.g. `"world_to_lab"`).
-
-Returns:
-
-- `(4, 4) numpy.ndarray` –
-
-  Homogeneous affine matrix mapping `da`'s world coordinates to `other`'s world coordinates.
-
-Raises:
-
-- `ValueError` –
-
-  If either array lacks voxel-to-world geometry.
-- `KeyError` –
-
-  If `via` is not a named affine on either array's index.
-
 ### log\_scale
 
 ```python
@@ -3218,84 +2778,9 @@ Examples:
 >>> power_scale(data, exponent=0.5)  # Square root
 ```
 
-### reindex\_voxels
-
-```python
-reindex_voxels(da: DataArray) -> DataArray
-```
-
-Rebase voxel coordinates to dense positions without moving world coordinates.
-
-A VoxelData array's stored `voxel_to_world` affine is defined in terms of voxel *coordinate values*, which stay unchanged across cropping or striding by design (see `VoxelToWorldIndex`). Because of this, the affine generally does not describe where voxel *position* `(0, ..., 0)` sits in world space, or the world distance between consecutive positions, once `da` has been cropped or strided from a larger array. This replaces each voxel dimension's coordinate with `0, 1, ..., dim - 1` and rebuilds `voxel_to_world` so the resulting affine directly maps those dense positions to `da`'s existing world coordinates, producing a DataArray whose affine is directly usable by software that assumes dense, zero-based voxel indices (e.g. ITK, nilearn).
-
-Parameters:
-
-- #### **`da`**
-
-  (`DataArray`) –
-
-  Input scan with voxel-to-world geometry.
-
-Returns:
-
-- `DataArray` –
-
-  `da` with voxel coordinates rebased to `0, 1, ..., dim - 1` and an updated `voxel_to_world` affine. World coordinates are unchanged. Each geometry retains its origin, direction, and spatial scalings. Rebasing is performed for every geometry without evaluating world coordinates.
-
-Raises:
-
-- `ValueError` –
-
-  If `da` lacks voxel-to-world geometry, or if world spacing is undefined for any voxel dimension.
-
-### reindex\_voxels\_like
-
-```python
-reindex_voxels_like(
-    data: DataArray,
-    reference: DataArray,
-    *,
-    atol: float = 1e-06,
-) -> DataArray
-```
-
-Rebase voxel coordinates onto `reference`'s voxel labels.
-
-`data` and `reference`'s `voxel_to_world` affines can differ even when they describe the exact same world grid: the affine is defined in terms of voxel *coordinate values*, so two arrays occupying identical world positions can still carry different affines if their voxel dimensions happen to be labeled differently (e.g. `reference` was cropped or strided from a larger array, while `data` was freshly built with dense labels). This verifies the two occupy the same world grid, then relabels `data`'s voxel coordinates and affine to match `reference`'s exactly, so the two become directly alignable (`.sel()`, arithmetic, `xarray.align`, ...) by voxel label as well as by world position. Inputs with geometry dependencies must have matching geometry labels in the same order. Named frames remain those of `data`, since relabeling voxel coordinates does not change its world frame.
-
-Parameters:
-
-- #### **`data`**
-
-  (`DataArray`) –
-
-  Input scan with voxel-to-world geometry, physically aligned with `reference`.
-- #### **`reference`**
-
-  (`DataArray`) –
-
-  DataArray whose voxel labels and affine `data` should adopt.
-- #### **`atol`**
-
-  (`float`, default: `1e-6` ) –
-
-  Absolute tolerance, in `reference`'s physical units, for the world-coordinate alignment check between `data` and `reference`.
-
-Returns:
-
-- `DataArray` –
-
-  `data` with voxel coordinates and `voxel_to_world` replaced by `reference`'s. World coordinates are unchanged, since `data` and `reference` are verified to already occupy the same world grid.
-
-Raises:
-
-- `ValueError` –
-
-  If `data` or `reference` lacks voxel-to-world geometry, if their voxel dimensions or shapes differ, or if their world coordinates do not match within `atol`.
-
 ## Geometry: VoxelData
 
-Geometry is implemented by the external [`voxeldata`](<https://github.com/confusius-tools/voxeldata>) package. Its flat `.vd` accessor replaces `.fusi.affine` and the former `.fusi` geometry properties. ConfUSIus re-exports module-level affine functions but does not implement them.
+Geometry is implemented by the external [`voxeldata`](<https://github.com/confusius-tools/voxeldata>) package. Its flat `.vd` accessor replaces `.fusi.affine` and the former `.fusi` geometry properties. ConfUSIus does not re-export the module-level functions below: use the accessor, or import them from `voxeldata`.
 
 ## VoxelDataAccessor
 
@@ -3314,6 +2799,9 @@ Methods:
 - **`apply`** –
 
   Apply a world-space affine to the world coordinates.
+- **`assign_geometry_coords`** –
+
+  Relabel geometry dimensions, keeping every grid at its position.
 - **`canonicalize`** –
 
   Return a canonical, validated VoxelData array.
@@ -3414,7 +2902,7 @@ Returns:
 
 - `dict[str, ndarray]` –
 
-  Shallow dictionary copy of named frames mapping the current world frame to each named frame. Use `set_affine` and `remove_affine` to update the index; assigning or deleting dictionary entries only changes this copy. Matrix arrays are shared with the index.
+  Copy of the named frames mapping the current world frame to each named frame. Use `set_affine` and `remove_affine` to update the index; changing the returned dictionary or its matrices has no effect on it.
 
 ### bounding\_box
 
@@ -3631,6 +3119,51 @@ Returns:
 
   DataArray with updated world coordinates and named frames. Scalar-selected voxel dims are restored unless modifying in place.
 
+### assign\_geometry\_coords
+
+```python
+assign_geometry_coords(
+    coords: Mapping[str, Any] | None = None,
+    *,
+    inplace: bool = False,
+    **coords_kwargs: Any,
+) -> DataArray
+```
+
+Relabel geometry dimensions, keeping every grid at its position.
+
+Xarray's `assign_coords` cannot tell the index that labels changed, so relabelling a geometry dimension through it invalidates the array. This assigns the labels and rebuilds the index with them. Data, affines, and named frames keep their order; use `.isel()`/`.sel()` to reorder.
+
+Parameters:
+
+- #### **`coords`**
+
+  (`mapping[str, Any]`, default: `None` ) –
+
+  New labels keyed by geometry dimension, as accepted by `DataArray.assign_coords`.
+- #### **`inplace`**
+
+  (`bool`, default: `False` ) –
+
+  Whether to modify the DataArray in-place, requiring all native voxel dims.
+- #### **`**coords_kwargs`**
+
+  (`Any`, default: `{}` ) –
+
+  Keyword form of `coords`.
+
+Returns:
+
+- `DataArray` –
+
+  DataArray whose geometry dimensions carry the new labels.
+
+Raises:
+
+- `ValueError` –
+
+  If a key is not a geometry dimension, or the DataArray has no voxel-to-world index.
+
 ### canonicalize
 
 ```python
@@ -3692,7 +3225,7 @@ Raises:
   If labels do not have integer dtype.
 - `ValueError` –
 
-  If grids, dimensions, reduction, labels, or backend chunks are invalid.
+  If grids, dimensions, reduction, or labels are invalid.
 
 **See Also**
 
@@ -3806,6 +3339,15 @@ Returns:
 
   Affine mapping this DataArray's world coordinates to `other`'s.
 
+Raises:
+
+- `ValueError` –
+
+  If either array lacks voxel-to-world geometry.
+- `KeyError` –
+
+  If `via` is not a named affine on either array's index.
+
 ### reindex\_voxels
 
 ```python
@@ -3820,7 +3362,7 @@ Parameters:
 
   (`bool`, default: `False` ) –
 
-  Whether to modify the DataArray in-place.
+  Whether to modify the DataArray in-place, requiring all native voxel dims.
 
 Returns:
 
@@ -3857,7 +3399,7 @@ Parameters:
 
   (`bool`, default: `False` ) –
 
-  Whether to modify the DataArray in-place.
+  Whether to modify the DataArray in-place, requiring all native voxel dims.
 
 Returns:
 
@@ -3886,7 +3428,7 @@ Parameters:
 
   (`bool`, default: `False` ) –
 
-  Whether to modify the DataArray in-place.
+  Whether to modify the DataArray in-place, requiring all native voxel dims.
 
 Returns:
 
@@ -3975,7 +3517,7 @@ Parameters:
 
   (`bool`, default: `False` ) –
 
-  Whether to modify the DataArray in-place.
+  Whether to modify the DataArray in-place, requiring all native voxel dims.
 
 Returns:
 
@@ -4026,7 +3568,7 @@ Parameters:
 
   (`bool`, default: `False` ) –
 
-  Whether to modify the DataArray in-place.
+  Whether to modify the DataArray in-place, requiring all native voxel dims.
 
 Returns:
 
@@ -4055,7 +3597,7 @@ Parameters:
 
   (`bool`, default: `False` ) –
 
-  Whether to modify the DataArray in-place.
+  Whether to modify the DataArray in-place, requiring all native voxel dims.
 
 Returns:
 
@@ -4115,13 +3657,13 @@ Parameters:
 
   (`float`, default: `0.0` ) –
 
-  Value outside the mask, cast to the signal dtype.
+  Value outside the mask; it must be representable in the signal dtype.
 
 Returns:
 
 - `DataArray` –
 
-  Eager reconstructed VoxelData array. Leading signal coordinates and timestamp attributes are preserved; samples are not label-realigned.
+  Eager reconstructed VoxelData array. The signal name, attributes, and coordinates independent of `space` are preserved; samples are not label-realigned.
 
 Raises:
 
@@ -4130,7 +3672,7 @@ Raises:
   If the mask is not boolean or binary numeric.
 - `ValueError` –
 
-  If mask geometry or signal dimensions/count are invalid.
+  If mask geometry or signal dimensions/count are invalid, or `fill_value` cannot be represented in the signal dtype.
 
 **See Also**
 
@@ -4607,7 +4149,7 @@ Returns:
 
 - `DataArray` –
 
-  `da` with voxel coordinates rebased to `0, 1, ..., dim - 1` and an updated `voxel_to_world` affine. World coordinates are unchanged. Each geometry retains its origin, direction, and spatial scalings. Rebasing is performed for every geometry without evaluating world coordinates.
+  `da` with voxel coordinates rebased to `0, 1, ..., dim - 1` and an updated `voxel_to_world` affine. World coordinates are unchanged. Each geometry retains its origin, direction, and spatial scalings. Rebasing is performed for every geometry without evaluating world coordinates. Scalar-selected voxel dims are restored first.
 
 Raises:
 
@@ -4652,7 +4194,7 @@ Returns:
 
 - `DataArray` –
 
-  `data` with voxel coordinates and `voxel_to_world` replaced by `reference`'s. World coordinates are unchanged, since `data` and `reference` are verified to already occupy the same world grid.
+  `data` with voxel coordinates and `voxel_to_world` replaced by `reference`'s. World coordinates are unchanged, since `data` and `reference` are verified to already occupy the same world grid. Scalar-selected voxel dims of either array are restored first.
 
 Raises:
 

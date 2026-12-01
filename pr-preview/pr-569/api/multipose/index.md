@@ -200,7 +200,7 @@ Parameters:
 
   (`sequence[hashable]`, default: `None` ) –
 
-  Strictly increasing finite numeric labels, one per entry of `poses`. If not provided, defaults to `0, 1, ..., len(poses) - 1`.
+  Unique labels, one per entry of `poses`, in any order and of any hashable type. If not provided, defaults to `0, 1, ..., len(poses) - 1`. Saving poses as NIfTI chunks requires non-negative integers.
 
 Returns:
 
@@ -212,4 +212,4 @@ Raises:
 
 - `ValueError` –
 
-  If `poses` is empty, if `pose` does not have one label per entry of `poses`, if any pose already has a `pose` dimension, or if poses have mismatched `time` lengths.
+  If `poses` is empty, if `pose` does not have one unique, finite label per entry of `poses`, if any pose already has a `pose` dimension, or if poses have mismatched `time` lengths.

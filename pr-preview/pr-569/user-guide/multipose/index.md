@@ -10,7 +10,7 @@ Multiple fUSI systems support this approach, including Iconeus, EchoFrame, and A
 
 Multi-pose arrays end in `(k, j, i)`, with leading dimensions in any order. Creation preserves that order. Canonicalization groups extra dimensions first, then keeps `time` and `pose` in their input order. Stacking separate poses in a time series creates `(...extra, time, pose, k, j, i)`.
 
-- **Geometry.** Poses on the same grid can share a single `(4, 4)` affine with `geometry_dims=()`. When the grid varies by pose, pass an `(npose, 4, 4)` stack with `geometry_dims=("pose",)`. In that case select a pose before selecting by world position, for example `data.isel(pose=0).sel(z=1.2)`. See [The VoxelData Model](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/#the-voxeldata-model>).
+- **Geometry.** A pose is a probe position, so every pose carries its own affine: pass an `(npose, 4, 4)` stack, which gives `geometry_dims=("pose",)`. Poses may have identical affines, but a `pose` dimension sharing a single `(4, 4)` affine is rejected; use another dimension name for axes that are not probe positions. Select a pose before selecting by world position, for example `data.isel(pose=0).sel(z=1.2)`. See [The VoxelData Model](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/#the-voxeldata-model>).
 - **Timing**: When poses are acquired sequentially, their timestamps differ. The time coordinate then has dimensions `(time, pose)` rather than `(time,)`. Selecting one pose gives its 1D time coordinate:
 
   ```python
@@ -259,4 +259,4 @@ anat.fusi.save("sub-01_acq-anat_chunk-{chunk}_pwd.nii.gz")
 anat = cf.load("sub-01_acq-anat_chunk-{chunk}_pwd.nii.gz")
 ```
 
-The `pose` labels must be unique, non-negative integers. The `{chunk}` placeholder must appear exactly once in the filename (not in a directory name). Without it, saving to NIfTI requires selecting one pose or consolidating the array first.
+Pose labels may otherwise be any unique values, but files are numbered by label, so saving chunks requires unique, non-negative integers; relabel with `.vd.assign_geometry_coords(pose=[...])` first if needed. Loading sorts chunks by number, so poses saved out of order come back sorted. The `{chunk}` placeholder must appear exactly once in the filename (not in a directory name). Without it, saving to NIfTI requires selecting one pose or consolidating the array first.

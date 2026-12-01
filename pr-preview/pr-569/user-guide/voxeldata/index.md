@@ -10,13 +10,13 @@ A **VoxelData array** satisfies these requirements:
 2. A **`VoxelToWorldIndex`**, supplied by VoxelData, attached to the derived world coordinates `(z, y, x)`. Geometry is a shared `(4, 4)` affine or a stack indexed by ordered, nonspatial `geometry_dims`. Its batch shape matches those dimensions, independently of the parent array order.
 3. For fUSI time series, attributes `units`, `volume_acquisition_reference`, and `volume_acquisition_duration` on `time`. These acquisition requirements belong to ConfUSIus, not to the generic VoxelData model.
 
-ConfUSIus probe-pose APIs use **`pose`**. The ConfUSIus constructor interprets probe affine stacks as `geometry_dims=("pose",)` and apply across time and other leading dimensions. General VoxelData arrays may instead declare dependencies such as `geometry_dims=("time", "view")`, requiring `(ntime, nview, 4, 4)` affines. A shared matrix has `geometry_dims=()`, even with nonspatial dimensions. Identical matrices are allowed. Timestamp dependencies remain independent of geometry dependencies.
+ConfUSIus probe-pose APIs use **`pose`**. The ConfUSIus constructor interprets probe affine stacks as `geometry_dims=("pose",)` and apply across time and other leading dimensions. A `pose` dimension must always be such a geometry dimension: ConfUSIus rejects `pose` data sharing a single affine, which generic VoxelData would accept. General VoxelData arrays may instead declare dependencies such as `geometry_dims=("time", "view")`, requiring `(ntime, nview, 4, 4)` affines. A shared matrix has `geometry_dims=()`, even with nonspatial dimensions. Identical matrices are allowed. Timestamp dependencies remain independent of geometry dependencies.
 
 > [!WARNING]
 >
 > **Geometry-axis reindexing is unsupported**
 >
-> Use `.isel()` or `.sel()` to select/reorder dimensions listed in `data.vd.geometry_dims`, not native Xarray `.reindex()` or alignment that changes their labels. The world index is separate from their ordinary indexes; raw Xarray world-coordinate access can retain stale transform metadata. VoxelData access/validation detects mismatching indexed geometry labels. `.vd.reindex_voxels()` and `.vd.reindex_voxels_like()` explicitly rebuild geometry and remain supported.
+> Use `.isel()` or `.sel()` to select/reorder dimensions listed in `data.vd.geometry_dims`, not native Xarray `.reindex()` or alignment that changes their labels. The world index is separate from their ordinary indexes; raw Xarray world-coordinate access can retain stale transform metadata. VoxelData access/validation detects mismatching indexed geometry labels. To relabel a geometry dimension, use `.vd.assign_geometry_coords(pose=[...])` rather than `.assign_coords()`, which cannot update the world index. `.vd.reindex_voxels()` and `.vd.reindex_voxels_like()` explicitly rebuild geometry and remain supported.
 
 Zarr saves preserve the ordered dependencies in `voxel_to_world_geometry_dims`, along with primary geometry and named frames, without storing dense world arrays. A shared mask may broadcast across geometry axes only when all corresponding affines describe the same physical grid; otherwise select a geometry first.
 
@@ -76,7 +76,7 @@ The rest of this section covers how these definitions adapt for [multi-pose data
 
 ### Unconsolidated Multi-Pose Data
 
-While a VoxelData array still carries a `pose` dimension, `time` must be pose-dependent with shape `(time, pose)` instead of the plain 1D coordinate above. `time` then describes each pose's acquisition timestamp.
+While a VoxelData array still carries a `pose` dimension, `time` may be pose-dependent with shape `(time, pose)` instead of the plain 1D coordinate above. `time` then describes each pose's acquisition timestamp. Poses acquired simultaneously may share a plain 1D `time` coordinate.
 
 In this shape, `volume_acquisition_duration` and `volume_acquisition_reference` describe **one pose's own `(k, j, i)` acquisition window**, not the time it takes to sweep through every pose. Resolving a single real timestamp requires selecting a scalar `pose` first, which reduces `time` back to the plain 1D case.
 
@@ -152,7 +152,7 @@ Use `reindex_voxels` to rebase voxel labels back to dense array-space positions�
 
 ### World Space
 
-The world space is defined by the DataArray's voxel-to-world affine transformation (or transformations, for multi-pose data) contained in the `VoxelToWorldIndex` and exposed as coordinates `(x, y, z)`. For ordinary single-pose data these coordinates are arrays with shape `(k, j, i)`. For multi-pose data they are pose-dependent with shape `(pose, k, j, i)`, so selecting in world space requires a scalar `pose` first. The unit shared by `x`/`y`/`z` is exposed as `data.vd.world_units` and set with `data.vd.set_world_units(...)`; millimeters are the usual default for fUSI recordings.
+The world space is defined by the DataArray's voxel-to-world affine transformation (or transformations, for multi-pose data) contained in the `VoxelToWorldIndex` and exposed as coordinates `(x, y, z)`. For ordinary single-pose data these coordinates are arrays with shape `(k, j, i)`. For multi-pose data with per-pose geometry they are pose-dependent with shape `(pose, k, j, i)`, so selecting in world space requires a scalar `pose` first. The unit shared by `x`/`y`/`z` is exposed as `data.vd.world_units` and set with `data.vd.set_world_units(...)`; millimeters are the usual default for fUSI recordings.
 
 > [!WARNING]
 >
@@ -192,7 +192,7 @@ The voxel-to-world affine is a `(4, 4)` homogeneous matrix (or a `(pose, 4, 4)` 
 
 The voxel-to-world affine can be read with `.vd.voxel_to_world`, or replaced outright with `.vd.set_voxel_to_world`.
 
-Scalar spatial selection, such as `data.isel(k=0)`, removes a required voxel dimension. Before `.vd.apply()` or `.vd.reindex_voxels()`, restore it explicitly: `canonicalize_voxeldata(data.isel(k=0)).vd.apply(matrix)`. A scalar-selected `pose` is not restored; it selects one probe pose and its geometry.
+Scalar spatial selection, such as `data.isel(k=0)`, removes a required voxel dimension. Every `.vd` method that changes geometry, such as `.vd.apply()` or `.vd.set_affine()`, restores it automatically; with `inplace=True` they raise instead. A scalar-selected `pose` is not restored; it selects one probe pose and its geometry.
 
 That raw mapping is rarely what you want directly, though: most tools that consume world-space geometry think in [array space](<#array-space>), not in whatever labels the `(k, j, i)` coordinates happen to carry after upstream cropping or striding. If you specifically need the affine mapping array space to world space (that packages like NiBabel or the NIfTI format expect) call `reindex_voxels` first: it rebases the voxel space to the array space and updates `voxel_to_world` to match, so the affine you then read off directly maps dense array positions instead of labels.
 
@@ -212,7 +212,7 @@ world = origin + direction @ (spacing * array_position)
 
 ### Reference Spaces
 
-ConfUSIus stores affine transformations relating the DataArray's current world space to any number of other named spaces on the VoxelData index. Read them through `data.vd.affines` (or `data.vd.affines[name]` for one frame); add or remove them with `data.vd.set_affine(name, matrix)` and `data.vd.remove_affine(name)`. Mutators return a new DataArray unless `inplace=True` is specified. Named frames never live in DataArray attributes. Reference spaces can be an atlas space, a scanner or lab space, another recording's world space, or a space the data has already moved away from (e.g. the raw probe-relative space a recording started in).
+ConfUSIus stores affine transformations relating the DataArray's current world space to any number of other named spaces on the VoxelData index. Read them through `data.vd.affines` (or `data.vd.affines[name]` for one frame); add or remove them with `data.vd.set_affine(name, matrix)` and `data.vd.remove_affine(name)`. Mutators return a new DataArray unless `inplace=True` is specified. Named frames never live in DataArray attributes. Reference spaces can be an atlas space, a scanner or lab space, another recording's world space, or a space the data has already moved away from (e.g. the raw probe-relative space a recording started in). Reference spaces are expressed in the array's world units (`.vd.world_units`): a frame has no unit of its own, so supply its translation in those units.
 
 A space counts as a "reference space" rather than *the* world space only because reaching it currently takes an affine. `.vd.apply` can turn any one of them into the world space itself (see [Switching World Spaces](<#switching-world-spaces>)). Each reference space is stored in `.vd.affines` as a homogeneous affine matrix in `(z, y, x)` convention that maps a world-space point to the corresponding point in the reference space. Most are plain `(4, 4)` matrices; for multi-pose data they may also be stacked `(pose, 4, 4)` affines with one entry per pose.
 
@@ -233,7 +233,7 @@ Registration transforms are handled separately from `.vd.affines`. `register_vol
 
 To switch a DataArray's world space to one of its reference spaces, apply the affine that relates them: `.vd.apply` takes a `(4, 4)` affine (or a key into `.vd.affines`) and re-expresses the DataArray's world coordinates in that space, which becomes the new world space. For multi-pose data, applying a single affine broadcasts it over every pose, while a stacked affine is applied pose-by-pose.
 
-Take the `sform`/`qform` example from [Reference Spaces](<#reference-spaces>). A NIfTI file with `sform_code > 0` anchors its world space to the `sform` space, and the relationship to the `qform` space (a 90° rotation in the `(z, y)` plane, here) is carried on the `world_to_qform` affine attribute:
+Take the `sform`/`qform` example from [Reference Spaces](<#reference-spaces>). A NIfTI file with `sform_code > 0` anchors its world space to the `sform` space, and the relationship to the `qform` space (a 90° rotation in the `(z, y)` plane, here) is carried by the `world_to_qform` named affine in `.vd.affines`:
 
 ```pycon
 >>> da.coords["z"].values.flatten()

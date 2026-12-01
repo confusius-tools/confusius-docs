@@ -873,7 +873,7 @@ Parameters:
 
   (`Any`, default: `{}` ) –
 
-  Additional keyword arguments forwarded to the underlying loader. Zarr defaults to `chunks="auto"` for Dask-backed loading; pass `chunks=None` for backend lazy indexing without Dask arrays.
+  Additional keyword arguments forwarded to the underlying loader. Zarr defaults to storage-aligned Dask chunks (`chunks={}`); pass `chunks=None` for backend lazy indexing without Dask arrays.
 
 Returns:
 

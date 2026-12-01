@@ -3719,8 +3719,9 @@
 
         <p>Smooth a DataArray spatially using a Gaussian kernel.</p>
 <p>FWHM values are specified in physical units and converted to voxel-space sigma
-values using the coordinate spacing of each dimension. Smoothing is only applied to
-dimensions with uniform coordinate spacing.</p>
+values using the voxel spacing of each dimension. Only the native voxel dimensions
+<code>k</code>, <code>j</code>, and <code>i</code> are smoothed; other dimensions, such as <code>time</code> or <code>pose</code>, are
+never smoothed.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -3745,7 +3746,7 @@ dimensions, e.g. <code>data.chunk({"time": 10})</code> when smoothing spatial ax
           –
           <div class="doc-md-description">
             <p>Full width at half maximum of the Gaussian kernel in world unit. A scalar
-applies the same FWHM to all dimensions except <code>"time"</code>. A dict maps dimension
+applies the same FWHM to <code>k</code>, <code>j</code>, and <code>i</code>. A dict maps voxel dimension
 names to per-dimension FWHM values, e.g. <code>{"k": 0.5, "j": 0.2, "i": 0.2}</code>;
 only the listed dimensions are smoothed. Dimensions of length 1 are left
 untouched.</p>
@@ -3792,7 +3793,7 @@ the input.</p>
               <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
             –
           <div class="doc-md-description">
-            <p>If <code>fwhm</code> is a dict and any key is not present in the DataArray, or if any
+            <p>If <code>fwhm</code> is a dict and any key is not one of <code>k</code>, <code>j</code>, <code>i</code>, or if any
 smoothed dimension has non-uniform or undefined coordinate spacing, or is
 chunked (for Dask-backed arrays).</p>
           </div>

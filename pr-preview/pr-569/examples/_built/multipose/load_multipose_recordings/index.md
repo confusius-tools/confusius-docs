@@ -283,7 +283,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x709f28f2c290>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x791ea9678050>
     ```
 - [ ] Attributes: (24)
 
@@ -415,7 +415,7 @@ time origins: (np.float64(0.0), np.float64(0.6), np.float64(1.2), np.float64(1.8
 
 ## Pose-transparent vs. pose-specific geometry
 
-Some geometry queries are well-defined without picking a pose. For example, voxel when voxel spacing is identical across poses, `.vd.spacing` works directly on the multi-pose array.
+Some geometry queries are well-defined without picking a pose. For example, when voxel spacing is identical across poses, `.vd.spacing` works directly on the multi-pose array.
 
 Origin and direction, however, are inherently single-grid concepts, so they require selecting a scalar pose first.
 
@@ -724,7 +724,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x709f150bef20>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x791e97797000>
     ```
 - [ ] Attributes: (24)
 
@@ -839,7 +839,7 @@ plotter = cf.plotting.plot_volume(
 
 ---
 
-**Total running time:** 11.5 s
+**Total running time:** 17.0 s
 
 [Launch in Binder](<https://mybinder.org/v2/gh/confusius-tools/confusius/feat/voxeldata-integration?urlpath=lab/tree/docs/examples/03_multipose/01_load_multipose_recordings.py>) [Download .py](<https://confusius.tools/pr-preview/pr-569/examples/_built/multipose/load_multipose_recordings.py>) [Download .ipynb](<https://confusius.tools/pr-preview/pr-569/examples/_built/multipose/load_multipose_recordings.ipynb>)
 

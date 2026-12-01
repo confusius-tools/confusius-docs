@@ -3900,10 +3900,12 @@ Creation preserves that order. Canonicalization groups extra dimensions first, t
 keeps <code>time</code> and <code>pose</code> in their input order. Stacking separate poses in a time series
 creates <code>(...extra, time, pose, k, j, i)</code>.</p>
 <ul>
-<li><strong>Geometry.</strong> Poses on the same grid can share a single <code>(4, 4)</code> affine with
-  <code>geometry_dims=()</code>. When the grid varies by pose, pass an <code>(npose, 4, 4)</code> stack
-  with <code>geometry_dims=("pose",)</code>. In that case select a pose before selecting by
-  world position, for example <code>data.isel(pose=0).sel(z=1.2)</code>. See <a href="../voxeldata/#the-voxeldata-model">The VoxelData
+<li><strong>Geometry.</strong> A pose is a probe position, so every pose carries its own affine:
+  pass an <code>(npose, 4, 4)</code> stack, which gives <code>geometry_dims=("pose",)</code>. Poses may
+  have identical affines, but a <code>pose</code> dimension sharing a single <code>(4, 4)</code> affine
+  is rejected; use another dimension name for axes that are not probe positions.
+  Select a pose before selecting by world position, for example
+  <code>data.isel(pose=0).sel(z=1.2)</code>. See <a href="../voxeldata/#the-voxeldata-model">The VoxelData
   Model</a>.</li>
 <li>
 <p><strong>Timing</strong>: When poses are acquired sequentially, their timestamps differ. The time
@@ -4147,7 +4149,10 @@ per pose:</p>
 </span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="c1"># Reload all poses together</span>
 </span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">anat</span> <span class="o">=</span> <span class="n">cf</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">&quot;sub-01_acq-anat_chunk-</span><span class="si">{chunk}</span><span class="s2">_pwd.nii.gz&quot;</span><span class="p">)</span>
 </span></code></pre></div>
-<p>The <code>pose</code> labels must be unique, non-negative integers. The <code>{chunk}</code> placeholder must
+<p>Pose labels may otherwise be any unique values, but files are numbered by label, so
+saving chunks requires unique, non-negative integers; relabel with
+<code>.vd.assign_geometry_coords(pose=[...])</code> first if needed. Loading sorts chunks by
+number, so poses saved out of order come back sorted. The <code>{chunk}</code> placeholder must
 appear exactly once in the filename (not in a directory name). Without it, saving to
 NIfTI requires selecting one pose or consolidating the array first.</p>
 

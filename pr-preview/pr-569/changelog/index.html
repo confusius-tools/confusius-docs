@@ -5295,15 +5295,15 @@
   Incremental Zarr writes are rejected to avoid inconsistent geometry metadata;
   save the complete array instead
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
-<li>Existing single-array Zarr recordings written by <code>cf.save</code> can be upgraded in
-  place with the <a href="../downloads/migrate_voxeldata_zarr.py">metadata migration script</a>.
-  Run <code>python migrate_voxeldata_zarr.py recording.zarr</code> with the store closed
-  to other writers. It records the affine dependencies, moves named frames
-  into the VoxelData index metadata, and refreshes
-  consolidated metadata when present. Signal chunks are untouched. This script
-  applies to the ordinary array format in Zarr v2 and v3
+<li>Zarr recordings and atlases written by earlier versions must be upgraded in
+  place with the <a href="../downloads/migrate_voxeldata_zarr.py">metadata migration script</a>:
+  run <code>python migrate_voxeldata_zarr.py store.zarr</code> with the store closed. It
+  records the affine dependencies and moves named frames into the VoxelData index
+  metadata; signal chunks are untouched. Stores that are not migrated are
+  unsupported: per-pose stores fail to load, and other stores load without their
+  named frames, with a warning for recordings
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
-<li>Geometry and Zarr persistence now come from the external <code>voxeldata[io]&gt;=0.0.7</code>
+<li>Geometry and Zarr persistence now come from the external <code>voxeldata[io]&gt;=0.0.8</code>
   package. Use the flat <code>.vd</code> accessor instead of <code>.fusi.affine</code>, <code>.fusi.spacing</code>, <code>.fusi.origin</code>, or
   <code>.fusi.direction</code>. Named world frames live on the VoxelData index and are
   managed with <code>.vd.set_affine</code> and read with <code>.vd.affines[name]</code>, not DataArray attributes
@@ -5312,48 +5312,71 @@
   <code>.vd.affines["bspline_initialization"]</code>. Registration uses it when reconstructing
   the complete transform for resampling
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
-<li>Probe positions use <code>pose</code>. A shared grid uses <code>geometry_dims=()</code>, and
-  per-pose grids use <code>geometry_dims=("pose",)</code>. Leading dimensions
+<li>Probe positions use <code>pose</code>, which is always a geometry dimension
+  (<code>geometry_dims=("pose",)</code>, one affine per pose); arrays without <code>pose</code> share
+  one grid with <code>geometry_dims=()</code>. Leading dimensions
   may appear in any order. Canonicalization places extra dimensions first and
   preserves the relative order of <code>time</code> and <code>pose</code>, including on Zarr save
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 <li>World transforms now use VoxelData's flat <code>.vd.translate</code>, <code>.vd.rotate</code>,
-  <code>.vd.zoom</code>, and <code>.vd.flip</code> methods, not <code>.fusi</code> transform wrappers. Module-level
-  affine functions are direct VoxelData re-exports. Bounds and centers return
+  <code>.vd.zoom</code>, and <code>.vd.flip</code> methods, not <code>.fusi</code> transform wrappers.
+  <code>confusius.xarray</code> no longer exposes <code>apply_affine</code>, <code>apply_translation</code>,
+  <code>apply_rotation</code>, <code>apply_zoom</code>, <code>apply_flip</code>, <code>get_bounding_box</code>,
+  <code>get_geometry_center</code>, <code>get_relative_affine</code>, <code>reindex_voxels</code>, or
+  <code>reindex_voxels_like</code>: use the <code>.vd</code> methods, or import the functions from
+  <code>voxeldata</code>. Bounds and centers return
   world-axis dictionaries enclosing all grids; select a geometry for grid-specific
   values. Use <code>.vd.world_units</code> / <code>.vd.set_world_units</code>, and <code>.vd.dt</code> for time
   sampling; <code>.vd.origin</code> and <code>.vd.spacing</code> describe spatial dimensions only
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 <li>Use VoxelData's <code>.vd.extract_with_mask</code>, <code>.vd.extract_with_labels</code>, and
-  <code>.vd.unmask</code> instead of <code>.fusi.extract</code>. <code>FUSIExtractAccessor</code> and
-  <code>confusius.xarray.extract</code> are removed; module-level <code>confusius.extract</code>
-  function re-exports remain available
+  <code>.vd.unmask</code> instead of <code>.fusi.extract</code> and <code>confusius.extract</code>.
+  <code>FUSIExtractAccessor</code>, <code>confusius.xarray.extract</code>, and the <code>confusius.extract</code>
+  module are removed; the functions can be imported from <code>voxeldata</code>. Extraction
+  preserves timing metadata but no longer adds acquisition defaults or validates
+  <abbr title="Functional Ultrasound Imaging">fUSI</abbr> timing semantics; use ConfUSIus <code>canonicalize_voxeldata</code> explicitly when
+  acquisition-aware validation is required
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 <li><code>canonicalize_voxeldata</code> now normalizes and validates in one call, replacing
-  <code>ensure_voxeldata</code>; its <code>.vd.canonicalize()</code> counterpart replaces <code>.vd.ensure()</code>.
-  Use <code>.vd.get_relative_affine(other, via=...)</code> instead of <code>.vd.to(...)</code>, and
-  <code>.vd.affines[name]</code> instead of <code>.vd.get_affine(name)</code>. Redundant accessor
-  properties <code>world_dims</code>, <code>voxel_dims</code>, <code>fixed_voxel_coords</code>, and <code>scalings</code>
-  are removed; advanced geometry state remains available through <code>.vd.index</code>
+  <code>ensure_voxeldata</code>; <code>.vd.canonicalize()</code> is its generic accessor counterpart.
+  Use <code>.vd.get_relative_affine(other, via=...)</code> instead of
+  <code>.fusi.affine.to(other, via=...)</code>, and <code>.vd.affines[name]</code> instead of
+  <code>attrs["affines"][name]</code>; frames left in <code>attrs["affines"]</code> are ignored. A
+  frame missing from either array raises <code>KeyError</code>, not <code>ValueError</code>.
+  Advanced geometry state is available through <code>.vd.index</code>
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
-<li>World transforms restore scalar-selected voxel dimensions automatically unless
-  using <code>inplace=True</code>; canonicalize before other geometry mutators when needed
+<li>World transforms and other <code>.vd</code> geometry mutators restore scalar-selected voxel
+  dimensions automatically; with <code>inplace=True</code> they raise on such arrays.
+  <code>.vd.set_voxel_to_world()</code> drops existing named frames with a warning unless
+  <code>named_affines</code> is passed
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
-<li>Import extraction functions from <code>confusius.extract</code>, not its former <code>mask</code>,
-  <code>labels</code>, or <code>reconstruction</code> submodules. These are direct VoxelData re-exports:
-  extraction preserves timing metadata but no longer adds acquisition defaults
-  or validates <abbr title="Functional Ultrasound Imaging">fUSI</abbr> timing semantics. Use ConfUSIus <code>canonicalize_voxeldata</code> explicitly
-  when acquisition-aware canonicalization/validation is required
+<li><code>extract_with_labels</code> takes spatial label maps only, optionally stacked along
+  <code>mask</code>. A label map with a <code>pose</code> dimension is rejected; select each pose and
+  extract it separately
+  (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
+<li><code>smooth_volume</code> only smooths the voxel dimensions <code>k</code>, <code>j</code>, and <code>i</code>. A scalar
+  <code>fwhm</code> no longer smooths other non-<code>time</code> dimensions such as <code>pose</code>, and a
+  <code>fwhm</code> dict naming any other dimension, including <code>time</code>, raises
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 </ul>
 <h3 id="enhancements"><img alt="✨" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/2728.svg" title=":sparkles:" /> Enhancements<a class="headerlink" href="#enhancements" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Define arbitrary named affine dependencies with <code>geometry_dims</code>, independently
+<li>
+<p>Define arbitrary named affine dependencies with <code>geometry_dims</code>, independently
   of acquisition timestamps. Zarr round-trips retain dependency names, order, and
   named frames. Mask and label extraction support shared geometry across independent
   nonspatial axes; select a geometry first when their physical grids differ.
   Native Xarray <code>.reindex()</code> on geometry axes remains unsupported; use <code>.isel()</code> or
-  <code>.sel()</code> instead (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
+  <code>.sel()</code> instead, and relabel them with <code>.vd.assign_geometry_coords()</code> rather
+  than <code>.assign_coords()</code>
+  (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</p>
+</li>
+<li>
+<p><code>pose</code> labels only need to be unique: they may be strings or unsorted numbers,
+  including in <code>stack_poses</code>. Saving poses as NIfTI chunks still requires
+  non-negative integers, and its error names the relabelling call
+  (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</p>
+</li>
 </ul>
 <h3 id="fixes"><img alt="🐛" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f41b.svg" title=":bug:" /> Fixes<a class="headerlink" href="#fixes" title="Permanent link">&para;</a></h3>
 <ul>
@@ -5366,8 +5389,9 @@
 <li>Share ordinary Zarr array persistence with VoxelData, retaining ConfUSIus's
   Dask-backed loading default, acquisition validation, and atlas color restoration
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
-<li>Re-export extraction and reconstruction directly from VoxelData; accessor
-  methods live on the flat <code>.vd</code> accessor, without acquisition-defaulting wrappers.
+<li>Extraction and reconstruction come from VoxelData; ConfUSIus imports its
+  functions directly and re-exports none of them. Accessor methods live on the
+  flat <code>.vd</code> accessor, without acquisition-defaulting wrappers.
   Acquisition-aware mask/label validators, constructors, and loaders remain in
   ConfUSIus. Named timestamps support any number of nonspatial dependencies;
   <code>slice_time</code> stays consumer-defined in VoxelData and interpreted by ConfUSIus.
@@ -5983,11 +6007,11 @@
 <li><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PCA&lt;/span&gt;" href="../api/decomposition/#confusius.decomposition.PCA"><code>PCA</code></a>/<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FastICA&lt;/span&gt;" href="../api/decomposition/#confusius.decomposition.FastICA"><code>FastICA</code></a>/
   <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;NMF&lt;/span&gt;" href="../api/decomposition/#confusius.decomposition.NMF"><code>NMF</code></a> are now VoxelData-only; the previously
   documented dual-input support for an already-reduced <code>(time, region)</code> signals
-  table (e.g. <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;extract_with_labels&lt;/span&gt;" href="../api/extract/#confusius.extract.extract_with_labels"><code>extract_with_labels</code></a>
+  table (e.g. <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;extract_with_labels&lt;/span&gt;" href="../api/extract/#voxeldata.extract.labels.extract_with_labels"><code>extract_with_labels</code></a>
   output) is removed, along with the resulting <code>feature_names_in_</code> attribute.
   Decomposing a signals table is regular tabular <abbr title="Principal Component Analysis">PCA</abbr>/<abbr title="Independent Component Analysis">ICA</abbr>/<abbr title="Non-negative Matrix Factorization">NMF</abbr> with no spatial
   structure to track, so use scikit-learn directly for that instead.
-  <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;unmask&lt;/span&gt;" href="../api/extract/#confusius.extract.unmask"><code>unmask</code></a> correspondingly now always requires a
+  <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;unmask&lt;/span&gt;" href="../api/extract/#voxeldata.extract.reconstruction.unmask"><code>unmask</code></a> correspondingly now always requires a
   VoxelData mask and always returns a VoxelData array.</li>
 <li><code>cf.io.load</code>'s <code>.zarr</code> branch and the napari Zarr reader now reject stores that don't
   contain <code>attrs["voxel_to_world"]</code>, instead of silently loading them as non-canonical
@@ -6525,7 +6549,7 @@
 <li><code>Atlas.get_masks</code> now suffixes the <code>mask</code>
   coordinate with <code>_L</code>/<code>_R</code> for <code>sides="left"</code>/<code>"right"</code>, so requesting the same region
   on both hemispheres no longer produces duplicate <code>mask</code> values.
-  <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;extract_with_labels&lt;/span&gt;" href="../api/extract/#confusius.extract.extract_with_labels"><code>extract_with_labels</code></a> no longer requires
+  <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;extract_with_labels&lt;/span&gt;" href="../api/extract/#voxeldata.extract.labels.extract_with_labels"><code>extract_with_labels</code></a> no longer requires
   unique region ids across stacked mask layers—a layer is already identified by its
   position along <code>mask</code>—so <code>get_masks</code> output can be passed straight through without
   manual relabeling (<a href="https://github.com/confusius-tools/confusius/pull/249">#249</a>).</li>

@@ -3943,7 +3943,9 @@ VoxelData's flat <strong><code>.vd</code> accessor</strong>. Use <code>.vd</code
    to ConfUSIus, not to the generic VoxelData model.</li>
 </ol>
 <p>ConfUSIus probe-pose APIs use <strong><code>pose</code></strong>. The ConfUSIus constructor interprets probe affine stacks as
-<code>geometry_dims=("pose",)</code> and apply across time and other leading dimensions.
+<code>geometry_dims=("pose",)</code> and apply across time and other leading dimensions. A
+<code>pose</code> dimension must always be such a geometry dimension: ConfUSIus rejects <code>pose</code>
+data sharing a single affine, which generic VoxelData would accept.
 General VoxelData arrays may instead declare dependencies such as
 <code>geometry_dims=("time", "view")</code>, requiring <code>(ntime, nview, 4, 4)</code> affines. A shared
 matrix has <code>geometry_dims=()</code>, even with nonspatial dimensions. Identical matrices
@@ -3955,6 +3957,8 @@ are allowed. Timestamp dependencies remain independent of geometry dependencies.
 changes their labels. The world index is separate from their ordinary indexes;
 raw Xarray world-coordinate access can retain stale transform metadata.
 VoxelData access/validation detects mismatching indexed geometry labels.
+To relabel a geometry dimension, use <code>.vd.assign_geometry_coords(pose=[...])</code>
+rather than <code>.assign_coords()</code>, which cannot update the world index.
 <code>.vd.reindex_voxels()</code> and <code>.vd.reindex_voxels_like()</code> explicitly rebuild geometry
 and remain supported.</p>
 </div>
@@ -4119,9 +4123,10 @@ every volume rather than treating <code>time</code> as an instantaneous sample.<
 data</a>, where poses making up one volume are swept through sequentially
 rather than acquired simultaneously.</p>
 <h3 id="unconsolidated-multi-pose-data">Unconsolidated Multi-Pose Data<a class="headerlink" href="#unconsolidated-multi-pose-data" title="Permanent link">&para;</a></h3>
-<p>While a VoxelData array still carries a <code>pose</code> dimension, <code>time</code> must be pose-dependent
+<p>While a VoxelData array still carries a <code>pose</code> dimension, <code>time</code> may be pose-dependent
 with shape <code>(time, pose)</code> instead of the plain 1D coordinate above. <code>time</code> then
-describes each pose's acquisition timestamp. </p>
+describes each pose's acquisition timestamp. Poses acquired simultaneously may share a
+plain 1D <code>time</code> coordinate.</p>
 <p>In this shape, <code>volume_acquisition_duration</code> and <code>volume_acquisition_reference</code> describe
 <strong>one pose's own <code>(k, j, i)</code> acquisition window</strong>, not the time it takes to sweep
 through every pose. Resolving a single real timestamp requires selecting a scalar <code>pose</code>
@@ -4224,8 +4229,9 @@ Xarray.</p>
 <p>The world space is defined by the DataArray's voxel-to-world affine transformation (or
 transformations, for multi-pose data) contained in the <code>VoxelToWorldIndex</code> and exposed
 as coordinates <code>(x, y, z)</code>. For ordinary single-pose data these coordinates are arrays
-with shape <code>(k, j, i)</code>. For multi-pose data they are pose-dependent with shape <code>(pose,
-k, j, i)</code>, so selecting in world space requires a scalar <code>pose</code> first. The unit shared
+with shape <code>(k, j, i)</code>. For multi-pose data with per-pose geometry they are
+pose-dependent with shape <code>(pose, k, j, i)</code>, so selecting in world space requires a
+scalar <code>pose</code> first. The unit shared
 by <code>x</code>/<code>y</code>/<code>z</code> is exposed as <code>data.vd.world_units</code> and set with
 <code>data.vd.set_world_units(...)</code>; millimeters are the usual default for <abbr title="Functional Ultrasound Imaging">fUSI</abbr>
 recordings.</p>
@@ -4295,9 +4301,10 @@ world-space coordinates:</p>
 replaced outright with
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;set_voxel_to_world&lt;/span&gt;" href="../../api/xarray/#voxeldata.accessors.VoxelDataAccessor.set_voxel_to_world"><code>.vd.set_voxel_to_world</code></a>.</p>
 <p>Scalar spatial selection, such as <code>data.isel(k=0)</code>, removes a required voxel
-dimension. Before <code>.vd.apply()</code> or <code>.vd.reindex_voxels()</code>, restore it explicitly:
-<code>canonicalize_voxeldata(data.isel(k=0)).vd.apply(matrix)</code>. A scalar-selected <code>pose</code> is
-not restored; it selects one probe pose and its geometry.</p>
+dimension. Every <code>.vd</code> method that changes geometry, such as <code>.vd.apply()</code> or
+<code>.vd.set_affine()</code>, restores it automatically; with <code>inplace=True</code> they raise
+instead. A scalar-selected <code>pose</code> is not restored; it selects one probe pose and
+its geometry.</p>
 <p>That raw mapping is rarely what you want directly, though: most tools that consume
 world-space geometry think in <a href="#array-space">array space</a>, not in whatever labels the
 <code>(k, j, i)</code> coordinates happen to carry after upstream cropping or striding. If you
@@ -4354,7 +4361,9 @@ any number of other named spaces on the VoxelData index. Read them through
 a new DataArray unless <code>inplace=True</code> is specified. Named frames never live in
 DataArray attributes. Reference spaces can be an atlas space, a scanner or lab space, another
 recording's world space, or a space the data has already moved away from (e.g. the raw
-probe-relative space a recording started in).</p>
+probe-relative space a recording started in). Reference spaces are expressed in the
+array's world units (<code>.vd.world_units</code>): a frame has no unit of its own, so supply
+its translation in those units.</p>
 <p>A space counts as a "reference space" rather than <em>the</em> world space only because
 reaching it currently takes an affine.
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;apply&lt;/span&gt;" href="../../api/xarray/#voxeldata.accessors.VoxelDataAccessor.apply"><code>.vd.apply</code></a> can turn any one of
@@ -4403,7 +4412,7 @@ stacked affine is applied pose-by-pose.</p>
 <p>Take the <code>sform</code>/<code>qform</code> example from <a href="#reference-spaces">Reference Spaces</a>. A NIfTI
 file with <code>sform_code &gt; 0</code> anchors its world space to the <code>sform</code> space, and the
 relationship to the <code>qform</code> space (a 90° rotation in the <code>(z, y)</code> plane, here) is
-carried on the <code>world_to_qform</code> affine attribute:</p>
+carried by the <code>world_to_qform</code> named affine in <code>.vd.affines</code>:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;z&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="go">array([-1., -1., -1., -1.,  0.,  0.,  0.,  0.,  1.,  1.,  1.,  1.])</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;y&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span>

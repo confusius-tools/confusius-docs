@@ -1001,7 +1001,7 @@ Examples:
 >>> # Slice a single label for display alongside a seed map.
 >>> label_map.sel(mask=2)
 >>> # Use the label map for region-based analysis.
->>> from confusius.extract import extract_with_labels
+>>> from voxeldata.extract import extract_with_labels
 >>> signals = extract_with_labels(pwd, label_map)
 ```
 

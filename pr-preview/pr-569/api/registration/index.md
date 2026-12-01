@@ -362,7 +362,7 @@ Returns:
 >
 > **Notes**
 >
-> Adapted from `transforms3d.vd.affines.compose` by Matthew Brett *et al*. (BSD-2-Clause License). See the `NOTICE` and `LICENSE-BSD-2-Clause` files for details. Source: https://github.com/matthew-brett/transforms3d
+> Adapted from `transforms3d.affines.compose` by Matthew Brett *et al*. (BSD-2-Clause License). See the `NOTICE` and `LICENSE-BSD-2-Clause` files for details. Source: https://github.com/matthew-brett/transforms3d
 
 ### compute\_framewise\_displacement
 
@@ -531,7 +531,7 @@ Returns:
 >
 > **Notes**
 >
-> Adapted from `transforms3d.vd.affines.decompose44` by Matthew Brett et al. (BSD-2-Clause License). See the `NOTICE` and `LICENSE-BSD-2-Clause` files for details. Source: https://github.com/matthew-brett/transforms3d
+> Adapted from `transforms3d.affines.decompose44` by Matthew Brett et al. (BSD-2-Clause License). See the `NOTICE` and `LICENSE-BSD-2-Clause` files for details. Source: https://github.com/matthew-brett/transforms3d
 >
 > See also: Spencer W. Thomas, "Decomposing a matrix into simple transformations", pp 320-323 in *Graphics Gems II*, James Arvo (ed.), Academic Press, 1991.
 
