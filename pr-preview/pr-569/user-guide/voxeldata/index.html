@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
     
@@ -851,6 +853,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#geometry-dimensions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Geometry Dimensions
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#dimension-ordering" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -977,6 +990,28 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         World Space
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#world-units" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        World units
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#selecting-by-world-coordinate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Selecting by world coordinate
       </span>
     </span>
   </a>
@@ -1669,6 +1704,8 @@
       
         
       
+        
+      
     
     
     
@@ -2292,6 +2329,35 @@
     
   
   Xarray Integration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/voxeldata/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-move-3d" viewBox="0 0 24 24"><path d="M5 3v16h16M5 19l6-6"/><path d="m2 6 3-3 3 3M18 16l3 3-3 3"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  VoxelData Geometry
 
     
   </span>
@@ -3639,6 +3705,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#geometry-dimensions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Geometry Dimensions
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#dimension-ordering" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3765,6 +3842,28 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         World Space
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#world-units" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        World units
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#selecting-by-world-coordinate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Selecting by world coordinate
       </span>
     </span>
   </a>
@@ -3922,50 +4021,96 @@
 
 <h1 id="the-voxeldata-model">The VoxelData Model<a class="headerlink" href="#the-voxeldata-model" title="Permanent link">&para;</a></h1>
 <h2 id="voxeldata-arrays">VoxelData Arrays<a class="headerlink" href="#voxeldata-arrays" title="Permanent link">&para;</a></h2>
-<p><strong>VoxelData</strong> is the modality-independent
-<a href="https://github.com/confusius-tools/voxeldata"><code>voxeldata</code></a> package's
+<p>A <strong>VoxelData array</strong> is an
 <a href="https://docs.xarray.dev/en/stable/getting-started-guide/why-xarray.html#core-data-structures">xarray.DataArray</a>
-model. ConfUSIus uses it for beamformed <abbr title="In-phase and Quadrature">IQ</abbr> and <abbr title="Functional Ultrasound Imaging">fUSI</abbr> recordings, atlas volumes,
-decomposition maps, and displacement fields. Importing ConfUSIus also registers
-VoxelData's flat <strong><code>.vd</code> accessor</strong>. Use <code>.vd</code> for geometry and <code>.fusi</code> for
-<abbr title="Functional Ultrasound Imaging">fUSI</abbr> analysis, plotting, scaling, and saving; there is no <code>.fusi.affine</code> accessor.</p>
-<p>A <strong>VoxelData array</strong> satisfies these requirements:</p>
+whose voxels are located in physical space by a voxel-to-world index. The model comes
+from the modality-independent
+<a href="https://github.com/confusius-tools/voxeldata"><code>voxeldata</code></a> package. ConfUSIus uses it
+for beamformed <abbr title="In-phase and Quadrature">IQ</abbr> and <abbr title="Functional Ultrasound Imaging">fUSI</abbr> recordings, atlas volumes, decomposition maps, and
+displacement fields. Importing ConfUSIus registers two accessors on every DataArray:
+VoxelData's <strong><code>.vd</code></strong> for geometry, extraction, and reconstruction, and <strong><code>.fusi</code></strong>
+for <abbr title="Functional Ultrasound Imaging">fUSI</abbr> analysis, plotting, scaling, and saving.</p>
+<p>A VoxelData array satisfies these requirements:</p>
 <ol>
-<li>Dimensions <code>(*nonspatial_dims, k, j, i)</code>: spatial dimensions are mandatory and
+<li>Dimensions <code>(*nonspatial_dims, k, j, i)</code>: the voxel dimensions are mandatory and
    last. Optional <code>time</code>, <code>pose</code>, and any other leading dimensions may appear in any
    order.</li>
-<li>A <strong><code>VoxelToWorldIndex</code></strong>, supplied by VoxelData, attached to the derived world
-   coordinates <code>(z, y, x)</code>. Geometry is a shared <code>(4, 4)</code> affine or a stack indexed
-   by ordered, nonspatial <code>geometry_dims</code>. Its batch shape matches those dimensions,
-   independently of the parent array order.</li>
+<li>A <strong><code>VoxelToWorldIndex</code></strong> that derives the world coordinates <code>(z, y, x)</code> from the
+   voxel labels, through one <code>(4, 4)</code> voxel-to-world affine or through a stack of
+   affines indexed by <a href="#geometry-dimensions">geometry dimensions</a>.</li>
 <li>For <abbr title="Functional Ultrasound Imaging">fUSI</abbr> time series, attributes <code>units</code>, <code>volume_acquisition_reference</code>, and
    <code>volume_acquisition_duration</code> on <code>time</code>. These acquisition requirements belong
    to ConfUSIus, not to the generic VoxelData model.</li>
 </ol>
-<p>ConfUSIus probe-pose APIs use <strong><code>pose</code></strong>. The ConfUSIus constructor interprets probe affine stacks as
-<code>geometry_dims=("pose",)</code> and apply across time and other leading dimensions. A
-<code>pose</code> dimension must always be such a geometry dimension: ConfUSIus rejects <code>pose</code>
-data sharing a single affine, which generic VoxelData would accept.
-General VoxelData arrays may instead declare dependencies such as
-<code>geometry_dims=("time", "view")</code>, requiring <code>(ntime, nview, 4, 4)</code> affines. A shared
-matrix has <code>geometry_dims=()</code>, even with nonspatial dimensions. Identical matrices
-are allowed. Timestamp dependencies remain independent of geometry dependencies.</p>
+<p>A small array built with <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;create_voxeldata&lt;/span&gt;" href="../../api/xarray/#confusius.xarray.create_voxeldata"><code>create_voxeldata</code></a>
+shows the pieces:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">confusius</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cf</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">data</span> <span class="o">=</span> <span class="n">cf</span><span class="o">.</span><span class="n">create_voxeldata</span><span class="p">(</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="gp">... </span>    <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">5</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">6</span><span class="p">)),</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="gp">... </span>    <span class="n">dims</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;time&quot;</span><span class="p">,</span> <span class="s2">&quot;k&quot;</span><span class="p">,</span> <span class="s2">&quot;j&quot;</span><span class="p">,</span> <span class="s2">&quot;i&quot;</span><span class="p">),</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="gp">... </span>    <span class="n">dt</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="gp">... </span>    <span class="n">spacing</span><span class="o">=</span><span class="p">(</span><span class="mf">0.4</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">),</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="gp">... </span><span class="p">)</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">data</span><span class="o">.</span><span class="n">dims</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="go">(&#39;time&#39;, &#39;k&#39;, &#39;j&#39;, &#39;i&#39;)</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">data</span><span class="o">.</span><span class="n">coords</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="go">Coordinates:</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="go">  * time     (time) float64 40B 0.0 0.6 1.2 1.8 2.4</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="go">  * k        (k) int64 16B 0 1</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="go">  * j        (j) int64 32B 0 1 2 3</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="go">  * i        (i) int64 48B 0 1 2 3 4 5</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="go">  * z        (k, j, i) float64 384B -0.2 -0.2 -0.2 -0.2 -0.2 ... 0.2 0.2 0.2 0.2</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="go">  * y        (k, j, i) float64 384B 0.025 0.025 0.025 ... 0.175 0.175 0.175</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="go">  * x        (k, j, i) float64 384B -0.25 -0.15 -0.05 0.05 ... 0.05 0.15 0.25</span>
+</span></code></pre></div>
+<p><code>k</code>, <code>j</code>, and <code>i</code> hold integer voxel labels. <code>z</code>, <code>y</code>, and <code>x</code> are not stored: the
+index computes them from the labels and the affine whenever they are read, so they
+stay correct through slicing, cropping, and reordering.</p>
+<h3 id="geometry-dimensions">Geometry Dimensions<a class="headerlink" href="#geometry-dimensions" title="Permanent link">&para;</a></h3>
+<p>Most arrays describe one grid: a single <code>(4, 4)</code> affine places every volume, whatever
+the leading dimensions are. Some arrays hold several grids, such as a recording
+acquired at several probe positions. Their affines form a stack, and the <strong>geometry
+dimensions</strong> name the nonspatial dimensions that index it:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">data</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">geometry_dims</span>  <span class="c1"># One grid.</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="go">()</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">pose_affines</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">([</span><span class="mf">0.4</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">])]</span> <span class="o">*</span> <span class="mi">3</span><span class="p">)</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">pose_affines</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">]</span>  <span class="c1"># Each pose is shifted along z.</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">multipose</span> <span class="o">=</span> <span class="n">cf</span><span class="o">.</span><span class="n">create_voxeldata</span><span class="p">(</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="gp">... </span>    <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">5</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">6</span><span class="p">)),</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="gp">... </span>    <span class="n">dims</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;time&quot;</span><span class="p">,</span> <span class="s2">&quot;pose&quot;</span><span class="p">,</span> <span class="s2">&quot;k&quot;</span><span class="p">,</span> <span class="s2">&quot;j&quot;</span><span class="p">,</span> <span class="s2">&quot;i&quot;</span><span class="p">),</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="gp">... </span>    <span class="n">dt</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="gp">... </span>    <span class="n">voxel_to_world</span><span class="o">=</span><span class="n">pose_affines</span><span class="p">,</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="gp">... </span><span class="p">)</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">multipose</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">geometry_dims</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="go">(&#39;pose&#39;,)</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">multipose</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">voxel_to_world</span><span class="o">.</span><span class="n">shape</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="go">(3, 4, 4)</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">multipose</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;z&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">dims</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="go">(&#39;pose&#39;, &#39;k&#39;, &#39;j&#39;, &#39;i&#39;)</span>
+</span></code></pre></div>
+<p>The world coordinates of <code>multipose</code> depend on <code>pose</code>. Selecting one pose leaves a
+single grid: <code>multipose.sel(pose=1).vd.geometry_dims</code> is <code>()</code>.</p>
+<p>ConfUSIus reserves <strong><code>pose</code></strong> for probe positions. A <code>pose</code> dimension is always a
+geometry dimension: the array carries one affine per pose, shared by every time point
+and other leading dimension. Identical matrices are allowed, but a single shared
+affine is rejected. Generic VoxelData arrays may declare other dependencies, such as
+<code>geometry_dims=("time", "view")</code> with <code>(ntime, nview, 4, 4)</code> affines. Timestamps may
+depend on nonspatial dimensions too, independently of geometry (see <a href="#temporal-conventions">Temporal
+Conventions</a>).</p>
 <div class="admonition warning">
-<p class="admonition-title">Geometry-axis reindexing is unsupported</p>
-<p>Use <code>.isel()</code> or <code>.sel()</code> to select/reorder dimensions listed in
-<code>data.vd.geometry_dims</code>, not native Xarray <code>.reindex()</code> or alignment that
-changes their labels. The world index is separate from their ordinary indexes;
-raw Xarray world-coordinate access can retain stale transform metadata.
-VoxelData access/validation detects mismatching indexed geometry labels.
-To relabel a geometry dimension, use <code>.vd.assign_geometry_coords(pose=[...])</code>
-rather than <code>.assign_coords()</code>, which cannot update the world index.
-<code>.vd.reindex_voxels()</code> and <code>.vd.reindex_voxels_like()</code> explicitly rebuild geometry
-and remain supported.</p>
+<p class="admonition-title">Selecting and relabeling geometry dimensions</p>
+<p>For the dimensions listed in <code>data.vd.geometry_dims</code>:</p>
+<ul>
+<li>Select or reorder with <code>.isel()</code> or <code>.sel()</code>.</li>
+<li>Relabel with <code>.vd.assign_geometry_coords(pose=[...])</code>.</li>
+<li>Do not use <code>.reindex()</code>, alignment that changes their labels, or
+  <code>.assign_coords()</code>. Xarray cannot update the world index in these cases, and
+  the next <code>.vd</code> access raises.</li>
+</ul>
+<p><code>.vd.reindex_voxels()</code> and <code>.vd.reindex_voxels_like()</code> act on voxel labels and
+are unaffected.</p>
 </div>
-<p>Zarr saves preserve the ordered dependencies in <code>voxel_to_world_geometry_dims</code>,
-along with primary geometry and named frames, without storing dense world arrays.
-A shared mask may broadcast across geometry axes only when all corresponding
-affines describe the same physical grid; otherwise select a geometry first.</p>
 <h3 id="dimension-ordering">Dimension Ordering<a class="headerlink" href="#dimension-ordering" title="Permanent link">&para;</a></h3>
 <p>Only the trailing <code>(k, j, i)</code> order is required. Leading dimensions have these
 usual meanings, but their order is flexible:</p>
@@ -3996,7 +4141,7 @@ usual meanings, but their order is flexible:</p>
 </tr>
 <tr>
 <td><code>pose</code></td>
-<td>int</td>
+<td>any unique labels</td>
 <td>Yes</td>
 <td>Probe poses</td>
 <td>Tens</td>
@@ -4031,20 +4176,22 @@ Validation checks validity without changing the order.</p>
 <p>When a stable order is useful, ConfUSIus's
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;canonicalize_voxeldata&lt;/span&gt;" href="../../api/validation/#confusius.validation.canonicalize_voxeldata"><code>canonicalize_voxeldata</code></a> places
 extra axes first, keeps <code>time</code> and <code>pose</code> in their input order, and places
-<code>(k, j, i)</code> last. It also fills in and validates acquisition metadata. Generic <code>data.vd.canonicalize()</code> uses
-<code>(...extra_dims, time, k, j, i)</code>; <code>pose</code> has no special meaning in VoxelData.
-Both preserve the relative order of extra dimensions and restore scalar-selected
-spatial dimensions without inserting absent nonspatial dimensions. Affine stacks
-passed directly to VoxelData must always name their <code>geometry_dims</code>.</p>
+<code>(k, j, i)</code> last. It also fills in and validates acquisition metadata. The generic
+<code>data.vd.canonicalize()</code> uses <code>(...extra_dims, time, k, j, i)</code>, where <code>pose</code> is an
+extra dimension like any other. Both preserve the relative order of extra dimensions
+and restore scalar-selected voxel dimensions without inserting absent nonspatial
+dimensions.</p>
 <p>Keeping spatial dimensions last has practical benefits:</p>
 <ul>
 <li><strong>Spatial blocks:</strong> the last axes describe one volume. Use named selection such
   as <code>data.isel(time=t, pose=g)</code> rather than assuming what the first array axis means.</li>
-<li><strong><code>(samples, features)</code> for free:</strong> <code>data.stack(space=["k", "j", "i"])</code> reshapes to
-  <code>(time, space)</code> without copy, matching the
+<li><strong><code>(samples, features)</code> for free:</strong> flattening the trailing <code>(k, j, i)</code> axes gives
+  a <code>(time, space)</code> matrix without copy, matching the
   <a href="https://scikit-learn.org/stable/">scikit-learn</a>/
   <a href="https://www.statsmodels.org/stable/index.html">statsmodels</a> convention for
-  statistical analysis.</li>
+  statistical analysis. <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;extract_with_mask&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.extract_with_mask"><code>.vd.extract_with_mask</code></a>
+  does this for the voxels of a mask, and
+  <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;unmask&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.unmask"><code>.vd.unmask</code></a> restores the volume.</li>
 <li><strong>Atlas-aligned:</strong> <code>(k, j, i)</code> follows the same orientation as
   <a href="https://brainglobe.info">BrainGlobe</a> atlases (e.g. Allen CCFv3).</li>
 <li><strong>Visualization-ready:</strong> plotting <code>(time, k, j, i)</code> directly yields a correctly
@@ -4076,30 +4223,8 @@ attributes from requirement 3 above have the following meanings:</p>
 </tr>
 </tbody>
 </table>
-<p>Additionally, the <code>VoxelToWorldIndex</code> attached to <code>(z, y, x)</code> carries its own <code>units</code>
-attribute, which is the physical unit of the world coordinates (millimeters is typical).
-It is accessed through the
-<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;world_units&lt;/span&gt;
-
-
-  &lt;span class=&quot;doc doc-labels&quot;&gt;
-      &lt;small class=&quot;doc doc-label doc-label-property&quot;&gt;&lt;code&gt;property&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt;" href="../../api/xarray/#voxeldata.accessors.VoxelDataAccessor.world_units"><code>.vd.world_units</code></a> property and set with
-<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;set_world_units&lt;/span&gt;" href="../../api/xarray/#voxeldata.accessors.VoxelDataAccessor.set_world_units"><code>.vd.set_world_units(...)</code></a>.</p>
-<div class="admonition warning">
-<p class="admonition-title">Don't set attributes on world coordinates directly</p>
-<p>World coordinates <code>(z, y, x)</code> are always derived fresh from the
-<code>VoxelToWorldIndex</code>; any operation that touches the index (<code>.isel</code>,
-<code>.assign_coords</code>, etc.) regenerates them, including their <code>.attrs</code>, from the index's
-own state. Mutating <code>data.coords["z"].attrs[...]</code> directly is unsupported: the
-mutation is silently discarded the next time the coordinate is rebuilt. The index
-does write <code>units</code> onto each world coordinate's <code>.attrs</code> too, purely so external
-packages that read it from there still see it — but some xarray operations that
-combine several arrays (e.g. <code>xr.where</code>, which only keeps attrs from its <code>x</code>
-argument) can drop that copy from the result without touching the index's own
-<code>units</code>. Always trust <code>.vd.world_units</code>, never <code>.coords["z"].attrs["units"]</code>,
-when correctness matters.</p>
-</div>
+<p>The world coordinates have a unit of their own, which belongs to the index rather than
+to the <code>time</code> coordinate or the DataArray attributes; see <a href="#world-units">World units</a>.</p>
 <h3 id="creating-and-validating-voxeldata-arrays">Creating and Validating VoxelData Arrays<a class="headerlink" href="#creating-and-validating-voxeldata-arrays" title="Permanent link">&para;</a></h3>
 <p>To build a VoxelData array from raw arrays (NumPy, CuPy, etc.), use
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;create_voxeldata&lt;/span&gt;" href="../../api/xarray/#confusius.xarray.create_voxeldata"><code>create_voxeldata</code></a>. If you then modified a
@@ -4130,7 +4255,9 @@ plain 1D <code>time</code> coordinate.</p>
 <p>In this shape, <code>volume_acquisition_duration</code> and <code>volume_acquisition_reference</code> describe
 <strong>one pose's own <code>(k, j, i)</code> acquisition window</strong>, not the time it takes to sweep
 through every pose. Resolving a single real timestamp requires selecting a scalar <code>pose</code>
-first, which reduces <code>time</code> back to the plain 1D case.</p>
+first, which reduces <code>time</code> back to the plain 1D case. Until then, select along <code>time</code>
+by position with <code>.isel</code>: label-based <code>.sel(time=...)</code> raises on a pose-dependent
+<code>time</code>.</p>
 <h3 id="consolidated-multi-pose-data">Consolidated Multi-Pose Data<a class="headerlink" href="#consolidated-multi-pose-data" title="Permanent link">&para;</a></h3>
 <p><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;consolidate_poses&lt;/span&gt;" href="../../api/multipose/#confusius.multipose.consolidate_poses"><code>consolidate_poses</code></a> merges <code>pose</code> into the
 sweep voxel dimension the poses were stepped along (<code>i</code>, <code>j</code>, or <code>k</code>, detected
@@ -4153,9 +4280,9 @@ timing:</p>
 slice's <code>slice_time</code> falls within its own volume's acquisition window, as defined by
 <code>time</code> and its <code>volume_acquisition_duration</code>/<code>volume_acquisition_reference</code>.</p>
 <p>This doesn't forbid overlap between consecutive volumes:
-<code>volume_acquisition_duration</code> may exceed the spacing between <code>time</code> values, e.g
-sliding-window beamformed <abbr title="In-phase and Quadrature">IQ</abbr> processing acquisition). It only constrains a slice against
-its own volume's window.</p>
+<code>volume_acquisition_duration</code> may exceed the spacing between <code>time</code> values, for example
+with sliding-window beamformed <abbr title="In-phase and Quadrature">IQ</abbr> processing. It only constrains a slice against its
+own volume's window.</p>
 <h3 id="slice-timing-correction">Slice Timing Correction<a class="headerlink" href="#slice-timing-correction" title="Permanent link">&para;</a></h3>
 <p><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;correct_slice_timings&lt;/span&gt;" href="../../api/multipose/#confusius.multipose.correct_slice_timings"><code>correct_slice_timings</code></a> uses <code>slice_time</code>
 (or an unconsolidated pose-dependent <code>time</code>) to resample each slice's or pose's time
@@ -4167,19 +4294,19 @@ for a full example.</p>
 coordinate systems:</p>
 <ul>
 <li><strong>Array space</strong>: the dense, zero-based array position along each spatial dimension.</li>
-<li><strong>Voxel space</strong>: the <code>(i, j, k)</code> coordinate labels attached to the underlying array
+<li><strong>Voxel space</strong>: the <code>(k, j, i)</code> coordinate labels attached to the underlying array
   storage, coinciding with array space only when voxel labels themselves start at <code>0</code>
   and increase by <code>1</code>.</li>
 <li><strong>World space</strong>: derived from voxel space through the DataArray's voxel-to-world
-  affine transformation(s) and exposed as the coordinates <code>(x, y, z)</code>.</li>
+  affine transformation(s) and exposed as the coordinates <code>(z, y, x)</code>.</li>
 <li><strong>Reference spaces</strong>: any coordinate system (atlas, scanner, etc.) linked to the world
   space through affine transforms stored in <code>.vd.affines</code>.</li>
 </ul>
 <p>For most recordings, one voxel-to-world affine defines one world grid for the whole
-DataArray. Poses on the same grid can share one affine. When the grid varies by
-pose, supply one affine per pose. The world coordinates then depend on <code>pose</code>:
-select a pose before selecting by world coordinate. Consolidating a spatial sweep
-requires distinct grid positions along the sweep axis.</p>
+DataArray. A recording with a <code>pose</code> dimension always carries one affine per pose,
+even when the matrices are identical. Its world coordinates then depend on <code>pose</code>:
+select a pose before <a href="#selecting-by-world-coordinate">selecting by world coordinate</a>.
+Consolidating a spatial sweep requires distinct grid positions along the sweep axis.</p>
 <p>Each space feeds the next: array position gets a voxel label, a voxel label gets a world
 coordinate, and a world coordinate can reach any number of reference spaces:</p>
 <pre class="mermaid"><code>---
@@ -4209,37 +4336,29 @@ last, and every position in between is contiguous. In Xarray,
 think of array space as the "axis index" of each dimension, for example <code>data[0, 0, 0]</code>
 is the first voxel in array space, <code>data[-1, -1, -1]</code> the last.</p>
 <h3 id="voxel-space">Voxel Space<a class="headerlink" href="#voxel-space" title="Permanent link">&para;</a></h3>
-<p>The Voxel space is defined by the DataArray's <code>(i, j, k)</code> coordinate labels, indexed by
+<p>The voxel space is defined by the DataArray's <code>(k, j, i)</code> coordinate labels, indexed by
 label with <a class="autorefs autorefs-external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.sel.html#xarray.DataArray.sel"><code>.sel</code></a>. Labels coincide with array space for a
 freshly built DataArray, but the two diverge once a DataArray is cropped or strided from
 a larger one:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">cropped</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">isel</span><span class="p">(</span><span class="n">i</span><span class="o">=</span><span class="nb">slice</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">cropped</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;i&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="go">array([3, 4, 5])</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">cropped</span><span class="o">.</span><span class="n">isel</span><span class="p">(</span><span class="n">i</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;i&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">item</span><span class="p">()</span>  <span class="c1"># Array position 0&#39;s label.</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="go">3</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">cropped</span><span class="o">.</span><span class="n">sel</span><span class="p">(</span><span class="n">i</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;i&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">item</span><span class="p">()</span>   <span class="c1"># The voxel labeled 3.</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="go">3</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">cropped</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">isel</span><span class="p">(</span><span class="n">i</span><span class="o">=</span><span class="nb">slice</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">cropped</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;i&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="go">array([3, 4, 5])</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">cropped</span><span class="o">.</span><span class="n">isel</span><span class="p">(</span><span class="n">i</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;i&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">item</span><span class="p">()</span>  <span class="c1"># Array position 0&#39;s label.</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="go">3</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">cropped</span><span class="o">.</span><span class="n">sel</span><span class="p">(</span><span class="n">i</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;i&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">item</span><span class="p">()</span>   <span class="c1"># The voxel labeled 3.</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="go">3</span>
 </span></code></pre></div>
-<p>Use <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;reindex_voxels&lt;/span&gt;" href="../../api/xarray/#voxeldata.affine.reindex_voxels"><code>reindex_voxels</code></a> to rebase voxel labels back to
+<p>Use <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;reindex_voxels&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.affine.reindex_voxels"><code>reindex_voxels</code></a> to rebase voxel labels back to
 dense array-space positions—see <a href="../xarray/#rebasing-voxel-coordinates-to-dense-positions">Rebasing voxel coordinates to dense
 positions</a> in Working with
 Xarray.</p>
 <h3 id="world-space">World Space<a class="headerlink" href="#world-space" title="Permanent link">&para;</a></h3>
 <p>The world space is defined by the DataArray's voxel-to-world affine transformation (or
 transformations, for multi-pose data) contained in the <code>VoxelToWorldIndex</code> and exposed
-as coordinates <code>(x, y, z)</code>. For ordinary single-pose data these coordinates are arrays
-with shape <code>(k, j, i)</code>. For multi-pose data with per-pose geometry they are
-pose-dependent with shape <code>(pose, k, j, i)</code>, so selecting in world space requires a
-scalar <code>pose</code> first. The unit shared
-by <code>x</code>/<code>y</code>/<code>z</code> is exposed as <code>data.vd.world_units</code> and set with
-<code>data.vd.set_world_units(...)</code>; millimeters are the usual default for <abbr title="Functional Ultrasound Imaging">fUSI</abbr>
-recordings.</p>
-<div class="admonition warning">
-<p class="admonition-title">Units are not enforced</p>
-<p>ConfUSIus does not check or convert between units across its APIs—<code>units</code> is
-metadata only. We plan to make the data model more unit-aware in the future.</p>
-</div>
+as coordinates <code>(z, y, x)</code>. For single-pose data these coordinates are arrays with
+shape <code>(k, j, i)</code>. For multi-pose data they are pose-dependent with shape
+<code>(pose, k, j, i)</code>, so selecting in world space requires a scalar <code>pose</code> first. They
+are expressed in the array's <a href="#world-units">world units</a>, millimeters by default.</p>
 <p>World space is not tied to any one physical space—it's whatever space the DataArray's
 voxel-to-world affine currently encodes, and that changes over the course of a pipeline.
 A freshly loaded recording is typically expressed in scanner space: the space of the
@@ -4289,7 +4408,7 @@ Pass <code>coordinate_affine="sform"</code>/<code>"qform"</code> to force one ex
 <p>The voxel-to-world affine is a <code>(4, 4)</code> homogeneous matrix (or a <code>(pose, 4, 4)</code> stack
 for multi-pose data) mapping <code>(k, j, i)</code> voxel-space coordinates to <code>(z, y, x)</code>
 world-space coordinates:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>[z, y, x, 1] = voxel_to_world @ [k_label, j_label, i_label, 1]
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>[z, y, x, 1] = voxel_to_world @ [k_label, j_label, i_label, 1]
 </span></code></pre></div>
 <p>The voxel-to-world affine can be read with
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;voxel_to_world&lt;/span&gt;
@@ -4297,9 +4416,9 @@ world-space coordinates:</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-property&quot;&gt;&lt;code&gt;property&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt;" href="../../api/xarray/#voxeldata.accessors.VoxelDataAccessor.voxel_to_world"><code>.vd.voxel_to_world</code></a>, or
+  &lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.voxel_to_world"><code>.vd.voxel_to_world</code></a>, or
 replaced outright with
-<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;set_voxel_to_world&lt;/span&gt;" href="../../api/xarray/#voxeldata.accessors.VoxelDataAccessor.set_voxel_to_world"><code>.vd.set_voxel_to_world</code></a>.</p>
+<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;set_voxel_to_world&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.set_voxel_to_world"><code>.vd.set_voxel_to_world</code></a>.</p>
 <p>Scalar spatial selection, such as <code>data.isel(k=0)</code>, removes a required voxel
 dimension. Every <code>.vd</code> method that changes geometry, such as <code>.vd.apply()</code> or
 <code>.vd.set_affine()</code>, restores it automatically; with <code>inplace=True</code> they raise
@@ -4310,7 +4429,7 @@ world-space geometry think in <a href="#array-space">array space</a>, not in wha
 <code>(k, j, i)</code> coordinates happen to carry after upstream cropping or striding. If you
 specifically need the affine mapping array space to world space (that packages like
 NiBabel or the NIfTI format expect) call
-<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;reindex_voxels&lt;/span&gt;" href="../../api/xarray/#voxeldata.affine.reindex_voxels"><code>reindex_voxels</code></a> first: it rebases the voxel space to
+<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;reindex_voxels&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.affine.reindex_voxels"><code>reindex_voxels</code></a> first: it rebases the voxel space to
 the array space and updates <code>voxel_to_world</code> to match, so the affine you then read off
 directly maps dense array positions instead of labels.</p>
 <h4 id="origin-spacing-direction">Origin, Spacing, Direction<a class="headerlink" href="#origin-spacing-direction" title="Permanent link">&para;</a></h4>
@@ -4319,20 +4438,20 @@ directly maps dense array positions instead of labels.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-property&quot;&gt;&lt;code&gt;property&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt;" href="../../api/xarray/#voxeldata.accessors.VoxelDataAccessor.origin"><code>.vd.origin</code></a>,
+  &lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.origin"><code>.vd.origin</code></a>,
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;spacing&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-property&quot;&gt;&lt;code&gt;property&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt;" href="../../api/xarray/#voxeldata.accessors.VoxelDataAccessor.spacing"><code>.vd.spacing</code></a>, and
+  &lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.spacing"><code>.vd.spacing</code></a>, and
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;direction&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-property&quot;&gt;&lt;code&gt;property&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt;" href="../../api/xarray/#voxeldata.accessors.VoxelDataAccessor.direction"><code>.vd.direction</code></a> (see <a href="../xarray/#global-helpers">Global
-Helpers</a> in Working with Xarray) describe the same
+  &lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.direction"><code>.vd.direction</code></a> (see <a href="../xarray/#reading-geometry">Reading
+Geometry</a> in Working with Xarray) describe the same
 voxel-to-world affine, but anchored to array space rather than voxel labels. They are
 the typical parameters used to describe a world-space grid in neuroimaging tools like
 ITK:</p>
@@ -4351,22 +4470,100 @@ ITK:</p>
 <code>0.1</code>, then <code>data.vd.spacing["k"]</code> is <code>0.2</code>, not <code>0.1</code>: consecutive array positions
 are two <em>sampled voxels</em> apart. Together, <code>origin</code>/<code>spacing</code>/<code>direction</code> reconstruct
 world coordinates from array position rather than from labels:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>world = origin + direction @ (spacing * array_position)
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>world = origin + direction @ (spacing * array_position)
 </span></code></pre></div>
+<h3 id="world-units">World units<a class="headerlink" href="#world-units" title="Permanent link">&para;</a></h3>
+<p>World coordinates, voxel spacing, origins, and <a href="#reference-spaces">reference spaces</a> of
+one array share a single length unit. It is stored on the <code>VoxelToWorldIndex</code> and read
+with <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;world_units&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-property&quot;&gt;&lt;code&gt;property&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.world_units"><code>.vd.world_units</code></a>;
+millimeters are the default for <abbr title="Functional Ultrasound Imaging">fUSI</abbr> recordings. Units of the signal values and of
+<code>time</code> are separate metadata and are not checked.</p>
+<p>Operations that combine arrays compare their world units and raise when they differ:
+arithmetic and alignment, mask and label extraction, registration, resampling, and
+<code>.vd.get_relative_affine</code>. Convert one array explicitly with
+<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;convert_world_units&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.convert_world_units"><code>.vd.convert_world_units</code></a>,
+which rescales the affine and the named frames so every voxel stays at the same
+physical place.
+<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;set_world_units&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.set_world_units"><code>.vd.set_world_units</code></a> only
+relabels the unit and leaves the numbers untouched: use it to correct a wrong label,
+not to convert.</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">volume</span> <span class="o">=</span> <span class="n">cf</span><span class="o">.</span><span class="n">create_voxeldata</span><span class="p">(</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="gp">... </span>    <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">6</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">10</span><span class="p">)),</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="gp">... </span>    <span class="n">dims</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;k&quot;</span><span class="p">,</span> <span class="s2">&quot;j&quot;</span><span class="p">,</span> <span class="s2">&quot;i&quot;</span><span class="p">),</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="gp">... </span>    <span class="n">spacing</span><span class="o">=</span><span class="p">(</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">),</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="gp">... </span>    <span class="n">origin</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">),</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="gp">... </span><span class="p">)</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">volume</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">world_units</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="go">&#39;mm&#39;</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">micro</span> <span class="o">=</span> <span class="n">volume</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">convert_world_units</span><span class="p">(</span><span class="s2">&quot;um&quot;</span><span class="p">)</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">micro</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">spacing</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="go">{&#39;k&#39;: 100.0, &#39;j&#39;: 200.0, &#39;i&#39;: 300.0}</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">volume</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">set_world_units</span><span class="p">(</span><span class="s2">&quot;um&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">spacing</span>  <span class="c1"># Relabeled only.</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="go">{&#39;k&#39;: 0.1, &#39;j&#39;: 0.2, &#39;i&#39;: 0.3}</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">volume</span> <span class="o">+</span> <span class="n">micro</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="gt">Traceback (most recent call last):</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">    </span><span class="o">...</span>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="gr">ValueError</span>: <span class="n">Cannot automatically align VoxelToWorldIndex-backed arrays with different world coordinates or units using join=&#39;inner&#39;. Resample one array onto the other&#39;s grid, or convert its units with .vd.convert_world_units() first.</span>
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Don't set attributes on world coordinates directly</p>
+<p>World coordinates <code>(z, y, x)</code> are always derived fresh from the
+<code>VoxelToWorldIndex</code>; any operation that touches the index (<code>.isel</code>,
+<code>.assign_coords</code>, etc.) regenerates them, including their <code>.attrs</code>, from the index's
+own state. Mutating <code>data.coords["z"].attrs[...]</code> directly is unsupported: the
+mutation is silently discarded the next time the coordinate is rebuilt. The index
+does write <code>units</code> onto each world coordinate's <code>.attrs</code> too, purely so external
+packages that read it from there still see it — but some xarray operations that
+combine several arrays (e.g. <code>xr.where</code>, which only keeps attrs from its <code>x</code>
+argument) can drop that copy from the result without touching the index's own
+<code>units</code>. Always trust <code>.vd.world_units</code>, never <code>.coords["z"].attrs["units"]</code>,
+when correctness matters.</p>
+</div>
+<h3 id="selecting-by-world-coordinate">Selecting by world coordinate<a class="headerlink" href="#selecting-by-world-coordinate" title="Permanent link">&para;</a></h3>
+<p><a class="autorefs autorefs-external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.sel.html#xarray.DataArray.sel"><code>.sel</code></a> accepts the world coordinates <code>z</code>, <code>y</code>, and <code>x</code>, in
+world units. The <code>volume</code> above has voxel centers at depths (<code>y</code>) 2.0, 2.2, ..., 3.0:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">volume</span><span class="o">.</span><span class="n">sel</span><span class="p">(</span><span class="n">y</span><span class="o">=</span><span class="nb">slice</span><span class="p">(</span><span class="mf">2.1</span><span class="p">,</span> <span class="mf">2.7</span><span class="p">))</span><span class="o">.</span><span class="n">sizes</span><span class="p">[</span><span class="s2">&quot;j&quot;</span><span class="p">]</span>  <span class="c1"># A range keeps the voxels inside it.</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="go">3</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">volume</span><span class="o">.</span><span class="n">sel</span><span class="p">(</span><span class="n">y</span><span class="o">=</span><span class="mf">2.2</span><span class="p">)</span><span class="o">.</span><span class="n">dims</span>  <span class="c1"># An exact value must be a voxel center.</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="go">(&#39;k&#39;, &#39;i&#39;)</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">volume</span><span class="o">.</span><span class="n">sel</span><span class="p">(</span><span class="n">y</span><span class="o">=</span><span class="mf">2.25</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;nearest&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;j&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">item</span><span class="p">()</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="go">1</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">volume</span><span class="o">.</span><span class="n">sel</span><span class="p">(</span><span class="n">y</span><span class="o">=</span><span class="mf">2.25</span><span class="p">)</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="gt">Traceback (most recent call last):</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">    </span><span class="o">...</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="gr">KeyError</span>: <span class="n">&quot;World coordinate y=2.25 not found along dimension &#39;j&#39;.&quot;</span>
+</span></code></pre></div>
+<p>A few rules apply:</p>
+<ul>
+<li>A value that is not a voxel center raises <code>KeyError</code> unless <code>method="nearest"</code> is
+  given. <code>tolerance</code> then bounds the accepted distance along each world axis.</li>
+<li>Points outside the grid never match, even with <code>method="nearest"</code>.</li>
+<li>Ranges, lists, and single-axis selections need an axis-aligned grid
+  (<code>data.vd.is_axis_aligned</code>). On an oblique grid a world axis does not follow one
+  voxel dimension, so a selection must give all three coordinates of a point, with
+  <code>method="nearest"</code>.</li>
+<li>Geometry dimensions come first, in a separate call:
+  <code>multipose.sel(pose=1).sel(y=slice(0.0, 0.1))</code>. Selecting <code>pose</code> and a world
+  coordinate in the same <code>.sel</code> call raises.</li>
+</ul>
 <h3 id="reference-spaces">Reference Spaces<a class="headerlink" href="#reference-spaces" title="Permanent link">&para;</a></h3>
 <p>ConfUSIus stores affine transformations relating the DataArray's current world space to
 any number of other named spaces on the VoxelData index. Read them through
 <code>data.vd.affines</code> (or <code>data.vd.affines[name]</code> for one frame); add or remove them with
 <code>data.vd.set_affine(name, matrix)</code> and <code>data.vd.remove_affine(name)</code>. Mutators return
-a new DataArray unless <code>inplace=True</code> is specified. Named frames never live in
-DataArray attributes. Reference spaces can be an atlas space, a scanner or lab space, another
-recording's world space, or a space the data has already moved away from (e.g. the raw
-probe-relative space a recording started in). Reference spaces are expressed in the
-array's world units (<code>.vd.world_units</code>): a frame has no unit of its own, so supply
-its translation in those units.</p>
+a new DataArray unless <code>inplace=True</code> is specified. Reference spaces can be an atlas
+space, a scanner or lab space, another recording's world space, or a space the data has
+already moved away from (e.g. the raw probe-relative space a recording started in).
+Reference spaces are expressed in the array's <a href="#world-units">world units</a>: a frame
+has no unit of its own, so supply its translation in those units.</p>
 <p>A space counts as a "reference space" rather than <em>the</em> world space only because
 reaching it currently takes an affine.
-<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;apply&lt;/span&gt;" href="../../api/xarray/#voxeldata.accessors.VoxelDataAccessor.apply"><code>.vd.apply</code></a> can turn any one of
+<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;apply&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.apply"><code>.vd.apply</code></a> can turn any one of
 them into the world space itself (see <a href="#switching-world-spaces">Switching World
 Spaces</a>). Each reference space is stored in <code>.vd.affines</code>
 as a homogeneous affine matrix in <code>(z, y, x)</code> convention that maps a world-space point
@@ -4391,11 +4588,11 @@ pose.</p>
 </ul>
 <p>Registration transforms are handled separately from <code>.vd.affines</code>.
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;register_volume&lt;/span&gt;" href="../../api/registration/#confusius.registration.register_volume"><code>register_volume</code></a> returns the estimated
-transform explicitly but does not store automatically in <code>.vd.affines</code>.</p>
+transform explicitly but does not store it in <code>.vd.affines</code>.</p>
 <div class="admonition question">
 <p class="admonition-title">Why store affines as world → reference instead of voxel → reference?</p>
 <p>A voxel → reference affine breaks the moment the voxel space is reindexed—via
-<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;reindex_voxels&lt;/span&gt;" href="../../api/xarray/#voxeldata.affine.reindex_voxels"><code>reindex_voxels</code></a> or when saving to NIfTI. A world
+<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;reindex_voxels&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.affine.reindex_voxels"><code>reindex_voxels</code></a> or when saving to NIfTI. A world
 → reference affine doesn't have this problem: it operates on world coordinate
 values, which stay physically correct through reindexing.
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;save_nifti&lt;/span&gt;" href="../../api/io/#confusius.io.save_nifti"><code>save_nifti</code></a> reconstructs the voxel → reference NIfTI
@@ -4404,7 +4601,7 @@ DataArray's current voxel → world affine at save time.</p>
 </div>
 <h2 id="switching-world-spaces">Switching World Spaces<a class="headerlink" href="#switching-world-spaces" title="Permanent link">&para;</a></h2>
 <p>To switch a DataArray's world space to one of its reference spaces, apply the affine
-that relates them: <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;apply&lt;/span&gt;" href="../../api/xarray/#voxeldata.accessors.VoxelDataAccessor.apply"><code>.vd.apply</code></a>
+that relates them: <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;apply&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.apply"><code>.vd.apply</code></a>
 takes a <code>(4, 4)</code> affine (or a key into <code>.vd.affines</code>) and re-expresses the
 DataArray's world coordinates in that space, which becomes the new world space. For
 multi-pose data, applying a single affine broadcasts it over every pose, while a
@@ -4413,39 +4610,39 @@ stacked affine is applied pose-by-pose.</p>
 file with <code>sform_code &gt; 0</code> anchors its world space to the <code>sform</code> space, and the
 relationship to the <code>qform</code> space (a 90° rotation in the <code>(z, y)</code> plane, here) is
 carried by the <code>world_to_qform</code> named affine in <code>.vd.affines</code>:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;z&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="go">array([-1., -1., -1., -1.,  0.,  0.,  0.,  0.,  1.,  1.,  1.,  1.])</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;y&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="go">array([0.5, 1.5, 2.5, 3.5, 0.5, 1.5, 2.5, 3.5, 0.5, 1.5, 2.5, 3.5])</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">affines</span><span class="p">[</span><span class="s2">&quot;world_to_qform&quot;</span><span class="p">]</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="go">array([[ 0., -1.,  0.,  0.],</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="go">       [ 1.,  0.,  0.,  0.],</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="go">       [ 0.,  0.,  1.,  0.],</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="go">       [ 0.,  0.,  0.,  1.]])</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;z&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="go">array([-1., -1., -1., -1.,  0.,  0.,  0.,  0.,  1.,  1.,  1.,  1.])</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;y&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="go">array([0.5, 1.5, 2.5, 3.5, 0.5, 1.5, 2.5, 3.5, 0.5, 1.5, 2.5, 3.5])</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">affines</span><span class="p">[</span><span class="s2">&quot;world_to_qform&quot;</span><span class="p">]</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="go">array([[ 0., -1.,  0.,  0.],</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="go">       [ 1.,  0.,  0.,  0.],</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="go">       [ 0.,  0.,  1.,  0.],</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="go">       [ 0.,  0.,  0.,  1.]])</span>
 </span></code></pre></div>
 <p>Applying <code>world_to_qform</code> absorbs the rotation into the DataArray's voxel-to-world
 affine, and the derived <code>z</code>/<code>y</code> coordinates change accordingly. The <code>qform</code> space
 becomes the new world space, so <code>"world_to_qform"</code> is now the identity. The <code>sform</code>
 entry, identity before, now holds the inverse rotation, so the <code>sform</code> space stays
 recoverable.</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da_q</span> <span class="o">=</span> <span class="n">da</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="s2">&quot;world_to_qform&quot;</span><span class="p">)</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da_q</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;z&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="go">array([-0.5, -1.5, -2.5, -3.5, -0.5, -1.5, -2.5, -3.5, -0.5, -1.5, -2.5,</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="go">       -3.5])</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da_q</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;y&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="go">array([-1., -1., -1., -1.,  0.,  0.,  0.,  0.,  1.,  1.,  1.,  1.])</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da_q</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">affines</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="go">{&#39;world_to_sform&#39;: array([[ 0.,  1.,  0.,  0.],</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="go">       [-1.,  0.,  0.,  0.],</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="go">       [ 0.,  0.,  1.,  0.],</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="go">       [ 0.,  0.,  0.,  1.]]), &#39;world_to_qform&#39;: array([[1., 0., 0., 0.],</span>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="go">       [0., 1., 0., 0.],</span>
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="go">       [0., 0., 1., 0.],</span>
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="go">       [0., 0., 0., 1.]])}</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da_q</span> <span class="o">=</span> <span class="n">da</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="s2">&quot;world_to_qform&quot;</span><span class="p">)</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da_q</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;z&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="go">array([-0.5, -1.5, -2.5, -3.5, -0.5, -1.5, -2.5, -3.5, -0.5, -1.5, -2.5,</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="go">       -3.5])</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da_q</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;y&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="go">array([-1., -1., -1., -1.,  0.,  0.,  0.,  0.,  1.,  1.,  1.,  1.])</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da_q</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">affines</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="go">{&#39;world_to_sform&#39;: array([[ 0.,  1.,  0.,  0.],</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="go">       [-1.,  0.,  0.,  0.],</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="go">       [ 0.,  0.,  1.,  0.],</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="go">       [ 0.,  0.,  0.,  1.]]), &#39;world_to_qform&#39;: array([[1., 0., 0., 0.],</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="go">       [0., 1., 0., 0.],</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="go">       [0., 0., 1., 0.],</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="go">       [0., 0., 0., 1.]])}</span>
 </span></code></pre></div>
-<p>See <a href="../xarray/#affine-transforms">Affine Transforms</a> in Working with Xarray for
-the rest of the <code>.vd</code> API (<code>voxel_to_world</code>, <code>set_voxel_to_world</code>, <code>get_relative_affine</code>,
-<code>translate</code>, <code>rotate</code>, <code>zoom</code>, and <code>flip</code>).</p>
+<p>See <a href="../xarray/#geometry-with-vd">Geometry with <code>.vd</code></a> in Working with Xarray for the
+rest of the <code>.vd</code> geometry API (<code>set_voxel_to_world</code>, <code>get_relative_affine</code>,
+<code>translate</code>, <code>rotate</code>, <code>zoom</code>, <code>flip</code>, and voxel reindexing).</p>
 
 
 

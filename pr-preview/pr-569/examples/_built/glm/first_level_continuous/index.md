@@ -359,7 +359,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x73f9d2fbbc50>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x74ad183a7d90>
     ```
 - [ ] Attributes: (20)
 
@@ -590,7 +590,7 @@ _ = thresholded_zscore.fusi.plot.stat_map(
 
 ---
 
-**Total running time:** 27.9 s
+**Total running time:** 21.7 s
 
 [Launch in Binder](<https://mybinder.org/v2/gh/confusius-tools/confusius/feat/voxeldata-integration?urlpath=lab/tree/docs/examples/07_glm/02_first_level_continuous.py>) [Download .py](<https://confusius.tools/pr-preview/pr-569/examples/_built/glm/first_level_continuous.py>) [Download .ipynb](<https://confusius.tools/pr-preview/pr-569/examples/_built/glm/first_level_continuous.ipynb>)
 

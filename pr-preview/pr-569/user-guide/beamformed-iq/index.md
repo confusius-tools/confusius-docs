@@ -155,7 +155,7 @@ The meaning of `low_cutoff` and `high_cutoff` depends on the chosen method:
 
 ### Masks for SVD filtering
 
-You can supply a `clutter_mask` to use only selected voxels when identifying tissue-related components, which may improve filtering[^/pr-preview/pr-569/user-guide/beamformed-iq/#lemeurdiebolt2025].
+You can supply a `clutter_mask` to use only selected voxels when identifying tissue-related components, which may improve filtering[^/pr-preview/pr-569/user-guide/beamformed-iq/#lemeurdiebolt2025]. The mask must be a boolean VoxelData array on the same voxel grid as the recording.
 
 ```python
 brain_mask = cf.load("brain_mask.zarr")
@@ -172,8 +172,8 @@ Because the energy distribution varies across time windows, choosing `high_cutof
 ```python
 import confusius as cf
 
-iq = cf.load("recording.zarr")["iq"]
-brain_mask = cf.load("brain_mask.zarr")["mask"]
+iq = cf.load("recording.zarr")
+brain_mask = cf.load("brain_mask.zarr")
 
 threshold = cf.iq.compute_svd_cumulative_energy_threshold(
     iq,

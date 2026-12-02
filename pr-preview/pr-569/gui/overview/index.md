@@ -52,21 +52,21 @@ The recommended way to open files is through the [Data Panel](<https://confusius
 confusius path/to/data.zarr path/to/other/data.zarr
 ```
 
-Both routes use `confusius.load()` under the hood, which produces a fully-labeled DataArray with named dimensions, physical coordinates, and all file metadata preserved. The DataArray is attached to the layer and used automatically by the Signals and QC panels. Integer-dtype files (e.g. atlas annotations, ROI masks) are added as a `Labels` layer with per-label colors instead of a continuous colormap; all other dtypes are added as an `Image` layer. By default the full array is loaded into memory for responsive time scrubbing. For files that don't fit in RAM, lazy loading keeps the array Dask-backed—the layer appears instantly and slices are read from disk on demand. Enable it via the **Load lazily** checkbox in the Data Panel, or with the `--lazy` flag on the CLI:
+Both routes use `confusius.load()` under the hood, which produces a fully-labeled DataArray with named dimensions, physical coordinates, and all file metadata preserved. The DataArray is attached to the layer and used automatically by the Signals and QC panels. Integer and boolean files (e.g. atlas annotations, ROI masks) are added as a `Labels` layer with per-label colors instead of a continuous colormap; all other dtypes are added as an `Image` layer. By default the full array is loaded into memory for responsive time scrubbing. For files that don't fit in RAM, lazy loading keeps the array Dask-backed—the layer appears instantly and slices are read from disk on demand. Enable it via the **Load lazily** checkbox in the Data Panel, or with the `--lazy` flag on the CLI:
 
 ```bash
 confusius --lazy path/to/data.zarr
 ```
 
+A Zarr store holding several variables, such as an atlas written by `save_atlas`, opens as one layer per variable, named after the file with a `[<variable>]` suffix. Images are added first, so label maps such as the atlas annotation are drawn on top.
+
+### Multi-pose recordings
+
+A recording with a `pose` dimension opens as one layer per pose, named after the file with a `[pose <label>]` suffix and positioned with that pose's own voxel-to-world affine. The image layers of a recording share their contrast limits. Each layer then behaves like a single-pose recording: it can be inspected, registered, and saved on its own.
+
 ### Alternative: napari file readers
 
 ConfUSIus also registers native napari file readers for NIfTI, Iconeus SCAN and RAW, and Zarr files. These let you open files by dragging them onto the canvas or using **File \> Open** (<kbd class="key-control">Ctrl</kbd>\+<kbd class="key-o">O</kbd>) without switching to the Data Panel. Like the Data Panel and CLI, integer-dtype files are added as a `Labels` layer. An Iconeus RAW file opens only when its `.hraw` metadata file is in the same folder, and its complex IQ data is shown as its magnitude.
-
-> [!WARNING]
->
-> **Axis labels are not propagated to the viewer**
->
-> Due to a current napari limitation, files opened through the native readers have axis labels stored on the layer but not propagated to `viewer.dims.axis_labels`. This means dimension names will not appear in the napari status bar. Use the Data Panel or the `confusius` command instead to get correct axis labels everywhere.
 
 ## Saving Data
 
@@ -74,15 +74,15 @@ ConfUSIus also registers native napari file readers for NIfTI, Iconeus SCAN and 
 
 The [Data I/O Panel](<https://confusius.tools/pr-preview/pr-569/gui/plugin/#exporting-data>) save section lets you export any layer to NIfTI or Zarr. Select the layer, optionally pick a template layer to borrow physical coordinates from, enter an output path, and click **Save**.
 
-> [!WARNING]
+> [!NOTE]
 >
-> **Multi-pose data**
+> **Multi-pose recordings**
 >
-> Saving multi-pose data from the GUI is not yet supported. Use the Python API to consolidate poses first or select a single pose before saving.
+> Each pose layer is saved on its own, as a single-pose file. To write every pose to one file, use the Python API.
 
 ### Alternative: napari file writers
 
-ConfUSIus also registers native napari writers for NIfTI and Zarr files. These let you save any image or labels layer via **File → Save Selected Layer** (<kbd class="key-control">Ctrl</kbd>\+<kbd class="key-s">S</kbd>) without switching to the Data I/O Panel. Note that the native writer only supports saving the raw array data, so physical coordinates and metadata will not be preserved if they're not already present on the layer.
+ConfUSIus also registers native napari writers for NIfTI and Zarr files. These let you save any image or labels layer via **File → Save Selected Layer** (<kbd class="key-control">Ctrl</kbd>\+<kbd class="key-s">S</kbd>) without switching to the Data I/O Panel. They save a layer as the Data I/O Panel does without a template: the layer's own DataArray when it has one, otherwise coordinates rebuilt from the layer's scale, translation, axis labels, and units. They cannot borrow coordinates from another layer.
 
 ## Next Steps
 

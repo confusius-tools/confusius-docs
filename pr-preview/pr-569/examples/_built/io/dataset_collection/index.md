@@ -95,7 +95,7 @@ Voxel dimensions: {'k': 1, 'j': 112, 'i': 128}
 This is a static anatomical reference, with vessels that can serve as alignment landmarks. Display it in the source's metric `qform` space, as in [two-session registration](<https://confusius.tools/pr-preview/pr-569/examples/_built/registration/register_volume_same_subject/index.md>).
 
 ```python
-image_qform = image.vd.apply(image.vd.affines["world_to_qform"])
+image_qform = image.vd.apply("world_to_qform")
 plotter = image_qform.fusi.scale.db().fusi.plot.volume(
     cmap="gray",
     cbar_label="Power Doppler (dB)",
@@ -116,6 +116,6 @@ Beyond these examples, the ConfUSIus dataset collection can support further anal
 
 ---
 
-**Total running time:** 6.0 s
+**Total running time:** 4.8 s
 
 [Launch in Binder](<https://mybinder.org/v2/gh/confusius-tools/confusius/feat/voxeldata-integration?urlpath=lab/tree/docs/examples/01_io/04_dataset_collection.py>) [Download .py](<https://confusius.tools/pr-preview/pr-569/examples/_built/io/dataset_collection.py>) [Download .ipynb](<https://confusius.tools/pr-preview/pr-569/examples/_built/io/dataset_collection.ipynb>)

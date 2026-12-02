@@ -134,7 +134,7 @@ Parameters:
 
   (`DataArray`) –
 
-  Integer VoxelData labels, flat or stacked along `mask`.
+  Integer VoxelData labels, optionally stacked along `mask`. They may also span nonspatial dimensions of `data`, such as `pose`.
 - #### **`data`**
 
   (`DataArray`) –
@@ -408,7 +408,7 @@ Parameters:
 
   (`DataArray`) –
 
-  Canonical integer VoxelData labels, flat or stacked along `mask`.
+  Canonical integer VoxelData labels, optionally stacked along `mask`. They may also span nonspatial dimensions of `data`, such as `pose`.
 - #### **`data`**
 
   (`DataArray`) –
@@ -511,7 +511,7 @@ Parameters:
 
   (`Hashable or Iterable[Hashable]`, default: `None` ) –
 
-  Coordinate names to compare. If not provided, all shared dimension coordinates are checked.
+  Coordinate names to compare. If not provided, all shared dimension coordinates are checked. For VoxelData arrays these are the native `k`/`j`/`i` labels and nonspatial labels, not world positions: name `z`, `y`, and `x` to compare world coordinates.
 - #### **`left_name`**
 
   (`str`, default: `"left array"` ) –
@@ -720,7 +720,7 @@ Parameters:
 
   (`bool`, default: `True` ) –
 
-  Whether to allow a `pose` dimension.
+  Whether to allow a `pose` dimension. When present, `pose` must be a geometry dimension (one voxel-to-world affine per pose) with unique labels.
 - #### **`allow_extra_dims`**
 
   (`bool`, default: `True` ) –

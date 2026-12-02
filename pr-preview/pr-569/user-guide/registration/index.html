@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
     
@@ -1458,6 +1460,8 @@
       
         
       
+        
+      
     
     
     
@@ -2081,6 +2085,35 @@
     
   
   Xarray Integration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/voxeldata/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-move-3d" viewBox="0 0 24 24"><path d="M5 3v16h16M5 19l6-6"/><path d="m2 6 3-3 3 3M18 16l3 3-3 3"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  VoxelData Geometry
 
     
   </span>
@@ -3539,14 +3572,24 @@ for motion correction and spatial alignment:</p>
 <p><strong>Volume registration:</strong></p>
 <ul>
 <li><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;register_volume&lt;/span&gt;" href="../../api/registration/#confusius.registration.register_volume"><code>register_volume</code></a>: Register a 3D volume to a reference using rigid, affine, or deformable transforms.</li>
-<li><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;resample_volume&lt;/span&gt;" href="../../api/registration/#confusius.registration.resample_volume"><code>resample_volume</code></a>: Resample a volume to a target affine and shape.</li>
-<li><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;resample_like&lt;/span&gt;" href="../../api/registration/#confusius.registration.resample_like"><code>resample_like</code></a>: Resample a volume to match the affine and shape of a reference.</li>
+<li><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;resample_volume&lt;/span&gt;" href="../../api/registration/#confusius.registration.resample_volume"><code>resample_volume</code></a>: Resample a volume onto a target grid (sizes, spacing, origin, direction).</li>
+<li><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;resample_like&lt;/span&gt;" href="../../api/registration/#confusius.registration.resample_like"><code>resample_like</code></a>: Resample a volume onto the grid of a reference.</li>
+<li><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;initialize_single_slice_rigid_transform&lt;/span&gt;" href="../../api/registration/#confusius.registration.initialize_single_slice_rigid_transform"><code>initialize_single_slice_rigid_transform</code></a>: Build a rigid initializer for single-slice volumes.</li>
 </ul>
 <p><strong>Affine utilities:</strong></p>
 <ul>
 <li><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;compose_affine&lt;/span&gt;" href="../../api/registration/#confusius.registration.compose_affine"><code>compose_affine</code></a>: Compose multiple affine transformations into one.</li>
 <li><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;decompose_affine&lt;/span&gt;" href="../../api/registration/#confusius.registration.decompose_affine"><code>decompose_affine</code></a>: Decompose an affine matrix into translation, rotation, and scaling components.</li>
 </ul>
+<p><strong>Displacement fields:</strong></p>
+<ul>
+<li><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;invert_displacement_field&lt;/span&gt;" href="../../api/registration/#confusius.registration.invert_displacement_field"><code>invert_displacement_field</code></a>: Invert a dense displacement field.</li>
+<li><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;sample_displacement_field&lt;/span&gt;" href="../../api/registration/#confusius.registration.sample_displacement_field"><code>sample_displacement_field</code></a> / <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;sample_displacement_field_like&lt;/span&gt;" href="../../api/registration/#confusius.registration.sample_displacement_field_like"><code>sample_displacement_field_like</code></a>: Sample a registration transform as a displacement field on an explicit grid, or on the grid of a reference.</li>
+</ul>
+<p>Moving, fixed, and transform arrays must use the same
+<a href="../voxeldata/#world-units">world units</a>: convert one with
+<code>.vd.convert_world_units()</code> first. B-spline transforms keep their affine
+initialization in <code>.vd.affines["bspline_initialization"]</code>.</p>
 <p>Please refer to the <a href="../../api/registration/">API Reference</a>
 for more information.</p>
 </div>

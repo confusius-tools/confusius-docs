@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
     
@@ -1447,6 +1449,8 @@
       
         
       
+        
+      
     
     
     
@@ -2303,6 +2307,35 @@
     
   
   Xarray Integration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../voxeldata/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-move-3d" viewBox="0 0 24 24"><path d="M5 3v16h16M5 19l6-6"/><path d="m2 6 3-3 3 3M18 16l3 3-3 3"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  VoxelData Geometry
 
     
   </span>
@@ -3908,6 +3941,8 @@
       
         
       
+        
+      
     
     
     
@@ -3946,30 +3981,34 @@
 
 <h1 id="signal-extraction">Signal extraction<a class="headerlink" href="#signal-extraction" title="Permanent link">&para;</a></h1>
 <p>Mask extraction, label aggregation, and reconstruction are implemented by the
-standalone <a href="https://github.com/confusius-tools/voxeldata"><code>voxeldata</code></a> package;
-ConfUSIus does not re-export them. Use the flat accessor methods
-<code>.vd.extract_with_mask</code>, <code>.vd.extract_with_labels</code>, and <code>.vd.unmask</code>, or import the
-functions below from <code>voxeldata</code>. They preserve existing timing metadata without
-adding acquisition defaults or validating <abbr title="Functional Ultrasound Imaging">fUSI</abbr> timing semantics. ConfUSIus
-constructors, loaders, and explicit acquisition-aware validation retain that
-responsibility.</p>
+standalone <a href="https://github.com/confusius-tools/voxeldata"><code>voxeldata</code></a> package. Use
+the <code>.vd</code> accessor methods, or import the functions below from <code>voxeldata</code>; ConfUSIus
+does not re-export them.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">signals</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">extract_with_mask</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">regions</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">extract_with_labels</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">reduction</span><span class="o">=</span><span class="s2">&quot;mean&quot;</span><span class="p">)</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">volume</span> <span class="o">=</span> <span class="n">signals</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">unmask</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span>
 </span></code></pre></div>
-<p>Extraction works out of the box in VoxelData using Xarray. Flox acceleration and
-Dask-backed lazy arrays are optional backends there; ConfUSIus continues to install
-its existing analysis dependencies. VoxelData offers independent <code>accel</code> (flox)
-and <code>lazy</code> (Dask) extras, or <code>all</code> for both; no extra is needed for extraction.</p>
-<p>Binary masks flatten all their dimensions into <code>space</code>, including extra feature
-axes used by decomposition and multipose <abbr title="General Linear Model">GLM</abbr>. Label maps likewise reduce all their
-dimensions, so a <code>(pose, k, j, i)</code> map pools each region across poses; a <code>mask</code>
-dimension stacks layers instead. A shared spatial map requires identical physical
-grids across geometry dependencies not included in the mask.
-Label aggregation supports overlapping layers and negative or repeated layer ids.
-<code>unmask</code> reconstructs eagerly and positionally, preserving the mask's native labels,
-units, geometry, and named frames. With flox, median may need explicit spatial
-rechunking.</p>
+<ul>
+<li>A binary mask flattens all its dimensions into <code>space</code>, including extra feature
+  axes used by decomposition and multipose <abbr title="General Linear Model">GLM</abbr>.</li>
+<li>A label map reduces all its dimensions, so a <code>(pose, k, j, i)</code> map pools each
+  region across poses. A <code>mask</code> dimension stacks layers instead: layers may overlap,
+  and their ids may be negative or repeated.</li>
+<li>A mask or label map without a geometry dimension of the data, such as <code>pose</code>, is
+  shared across it, which requires identical grids. When grids differ, select one
+  geometry first or pass a map that spans the dimension.</li>
+<li><code>extract_with_mask(..., join="inner")</code> keeps the labels that data and mask share;
+  by default their labels must be equal.</li>
+<li><code>unmask</code> reconstructs eagerly and positionally, keeping the mask's voxel labels,
+  units, geometry, and named frames.</li>
+<li>With flox, <code>median</code> may need explicit spatial rechunking.</li>
+</ul>
+<p>These functions keep timing metadata as it is: they neither add acquisition defaults
+nor validate <abbr title="Functional Ultrasound Imaging">fUSI</abbr> timing. Use
+<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;validate_mask&lt;/span&gt;" href="../validation/#confusius.validation.validate_mask"><code>validate_mask</code></a>,
+<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;validate_labels&lt;/span&gt;" href="../validation/#confusius.validation.validate_labels"><code>validate_labels</code></a>, and
+<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;canonicalize_voxeldata&lt;/span&gt;" href="../validation/#confusius.validation.canonicalize_voxeldata"><code>canonicalize_voxeldata</code></a> when those
+checks are needed.</p>
 
 
 <div class="doc doc-object doc-function">

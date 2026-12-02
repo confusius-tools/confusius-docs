@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
     
@@ -1447,6 +1449,8 @@
       
         
       
+        
+      
     
     
     
@@ -2280,6 +2284,35 @@
     
   
   Xarray Integration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../voxeldata/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-move-3d" viewBox="0 0 24 24"><path d="M5 3v16h16M5 19l6-6"/><path d="m2 6 3-3 3 3M18 16l3 3-3 3"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  VoxelData Geometry
 
     
   </span>
@@ -3862,6 +3895,8 @@
       
         
       
+        
+      
     
     
     
@@ -4218,7 +4253,8 @@ to restore it, its same-named coordinate is not scalar, or validation fails.</p>
 <a href="#confusius.validation.ensure_labels(labels)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;xarray.DataArray&lt;/code&gt;" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray">DataArray</a></code>)
           –
           <div class="doc-md-description">
-            <p>Integer VoxelData labels, flat or stacked along <code>mask</code>.</p>
+            <p>Integer VoxelData labels, optionally stacked along <code>mask</code>. They may also
+span nonspatial dimensions of <code>data</code>, such as <code>pose</code>.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -4755,7 +4791,8 @@ missing, or <code>da</code> is not a VoxelData array.</p>
 <a href="#confusius.validation.validate_labels(labels)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;xarray.DataArray&lt;/code&gt;" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray">DataArray</a></code>)
           –
           <div class="doc-md-description">
-            <p>Canonical integer VoxelData labels, flat or stacked along <code>mask</code>.</p>
+            <p>Canonical integer VoxelData labels, optionally stacked along <code>mask</code>. They
+may also span nonspatial dimensions of <code>data</code>, such as <code>pose</code>.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -4945,7 +4982,9 @@ coordinates are compared exactly.</p>
           –
           <div class="doc-md-description">
             <p>Coordinate names to compare. If not provided, all shared dimension coordinates
-are checked.</p>
+are checked. For VoxelData arrays these are the native <code>k</code>/<code>j</code>/<code>i</code> labels and
+nonspatial labels, not world positions: name <code>z</code>, <code>y</code>, and <code>x</code> to compare
+world coordinates.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -5323,7 +5362,8 @@ value.</p>
 )
           –
           <div class="doc-md-description">
-            <p>Whether to allow a <code>pose</code> dimension.</p>
+            <p>Whether to allow a <code>pose</code> dimension. When present, <code>pose</code> must be a
+geometry dimension (one voxel-to-world affine per pose) with unique labels.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">

@@ -1,6 +1,6 @@
 # Transforms 101
 
-A VoxelData array stores values on a voxel grid positioned in world space by a [voxel-to-world affine](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/#world-space>). The `.fusi` accessor lets you translate, rotate, zoom, and flip that grid by updating its affine. **The data values are not resampled**: resampling occurs when plotting (e.g., `plot_volume`) or when requested explicitly (e.g., `resample_like`).
+A VoxelData array stores values on a voxel grid positioned in world space by a [voxel-to-world affine](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/#world-space>). The `.vd` accessor lets you translate, rotate, zoom, and flip that grid by updating its affine. **The data values are not resampled**: resampling occurs when plotting (e.g., `plot_volume`) or when requested explicitly (e.g., `resample_like`).
 
 In this example, we'll transform one `z` slice of the mouse fUSI template from Pepe, Mariani et al. (2026)[^/pr-preview/pr-569/examples/_built/io/transforms_101/#collection], keeping the full template as a fixed background.
 
@@ -29,7 +29,7 @@ template = cf.datasets.fetch_template_pepe_mariani_2026().fusi.scale.power()
 slice_coords = template.sel(z=slice(5.8, 6.4)).z.values[:, 0, 0]
 
 # Pass a list so the plane keeps its k dimension and stays a VoxelData array.
-plane = template.sel(z=[slice_coords[3]], method="nearest")
+plane = template.sel(z=[slice_coords[3]])
 plane
 ```
 
@@ -206,7 +206,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x7209bdd56c10>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x7722ae56ed50>
     ```
 - [ ] Attributes: (4)
 
@@ -260,7 +260,7 @@ _ = plotter.axes.ravel()[3].plot(
 )
 ```
 
-The composite plots only show the transformed plane sliced along the red template's `z` axis. When transforms change the plane's `z` position, each template panel will only show narrow intersections of the transformed plane. To help visualize the full 3D geometry, we can plot the original and transformed planes in 3D. The 3D views will show the original place in red, the transformed plane in cyan, and the transformation center in yellow. Rotation axes are also drawn as yellow arrows.
+The composite plots only show the transformed plane sliced along the red template's `z` axis. When transforms change the plane's `z` position, each template panel will only show narrow intersections of the transformed plane. To help visualize the full 3D geometry, we can plot the original and transformed planes in 3D. The 3D views will show the original plane in red, the transformed plane in cyan, and the transformation center in yellow. Rotation axes are also drawn as yellow arrows.
 
 As in the composite plots, `+x` points right, `+y` down, and `+z` toward the viewer. Positive rotations follow the right-hand rule in `(z, y, x)` world coordinates: with your right thumb along `+z`, your fingers curl from `+y` toward `+x`.
 
@@ -359,8 +359,6 @@ As in the composite plots, `+x` points right, `+y` down, and `+z` toward the vie
 >     ):
 >         setter(low, high)
 >     ax.invert_zaxis()
->     aspect = limits_max - limits_min
->     aspect[2] *= 0.8  # Compress the displayed y dimension.
 >     ax.set_box_aspect(limits_max - limits_min, zoom=0.85)
 >     ax.set_proj_type("ortho")
 >     ax.view_init(elev=25, azim=20)
@@ -563,7 +561,7 @@ _ = plot_plane_in_3d(hemisphere, flipped, center=center)
 
 ## Summary
 
-Every transform returns a new DataArray with unchanged data values and voxel labels (`k`, `j`, `i`). Only the voxel-to-world affine changes, along with the world coordinates derived from it. The cells below confirm this and compare the affines before and after zooming.
+Every transform returns a new DataArray with unchanged data values and voxel labels (`k`, `j`, `i`). Only the voxel-to-world affine changes, along with the world coordinates derived from it. Named frames such as `world_to_sform` are re-expressed at the same time, so each voxel keeps its position in those reference spaces. The cells below confirm that the values are unchanged and compare the affines before and after zooming.
 
 > [!WARNING]
 >
@@ -610,7 +608,7 @@ array([[ 0.2       ,  0.        ,  0.        , -1.67043706],
 
 ---
 
-**Total running time:** 32.7 s
+**Total running time:** 24.0 s
 
 [Launch in Binder](<https://mybinder.org/v2/gh/confusius-tools/confusius/feat/voxeldata-integration?urlpath=lab/tree/docs/examples/01_io/05_transforms_101.py>) [Download .py](<https://confusius.tools/pr-preview/pr-569/examples/_built/io/transforms_101.py>) [Download .ipynb](<https://confusius.tools/pr-preview/pr-569/examples/_built/io/transforms_101.ipynb>)
 

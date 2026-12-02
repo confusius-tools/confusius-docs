@@ -13,7 +13,7 @@ ConfUSIus provides tools for both **interactive exploration** and **static figur
 | `plot_carpet` / `.fusi.plot.carpet()` | Matplotlib | Voxel time-series raster (quality control) |
 | `plot_matrix` | Matplotlib | Any square 2D matrix (e.g. correlation, connectivity, or statistical matrices) |
 
-All functions accept DataArrays and use world coordinates for axis scaling automatically. The [Xarray accessor](<https://confusius.tools/pr-preview/pr-569/user-guide/xarray/index.md>) variants (`.fusi.plot.*`) offer a more concise syntax; both call the same underlying functions.
+Volume plots take VoxelData arrays and draw them in world space automatically. The [Xarray accessor](<https://confusius.tools/pr-preview/pr-569/user-guide/xarray/index.md>) variants (`.fusi.plot.*`) offer a more concise syntax; both call the same underlying functions.
 
 > [!NOTE]
 >
@@ -64,13 +64,13 @@ All functions accept DataArrays and use world coordinates for axis scaling autom
 >     subjects=["CR022"],
 >     sessions=["20201011", "20201007"],
 >     tasks=["spontaneous"],
->     acqs=["slice03"],
+>     acqs=["slice04"],
 > )
 >
 > pwd = cf.load(
 >     bids_root
 >     / "sub-CR022/ses-20201011/fusi"
->     / "sub-CR022_ses-20201011_task-spontaneous_acq-slice03_pwd.nii.gz"
+>     / "sub-CR022_ses-20201011_task-spontaneous_acq-slice04_pwd.nii.gz"
 > )
 > mean_vol = pwd.mean("time").compute()
 > angio = cf.load(
@@ -84,15 +84,30 @@ All functions accept DataArrays and use world coordinates for axis scaling autom
 >     / "derivatives/allenccf_align/sub-CR022/ses-20201011/fusi"
 >     / "sub-CR022_ses-20201011_space-fusi_desc-allenccf_dseg.nii.gz"
 > )
-> atlas_labels = atlas_labels.sel(z=mean_vol["z"], method="nearest").assign_coords(
->     z=mean_vol["z"]
-> )
+> # The segmentation covers the whole angiography stack: keep the slice closest to
+> # the recording's elevation, on the recording's grid.
+> atlas_labels = atlas_labels.sel(z=[mean_vol.vd.origin["z"]], method="nearest")
+> atlas_labels = mean_vol.copy(data=atlas_labels.values)
 >
 > label_colormap = _nunez_allen_label_colormap(
 >     bids_root / "derivatives/allenccf_align/structure_tree_safe_2017.csv",
 >     atlas_labels,
 > )
 > ```
+
+## Dimensions and World Coordinates in Plots
+
+VoxelData arrays have voxel dimensions `k`, `j`, `i`. Their world coordinates `z`, `y`, `x` are derived from the voxel-to-world affine and each have shape `(k, j, i)` (see [VoxelData](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/index.md>)). Plots are drawn in world space, which has a few consequences:
+
+- `slice_mode` and `slice_coords` take world names and world positions, as in [selection by world coordinate](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/#selecting-by-world-coordinate>). Only napari's `dim_order` takes voxel dimension names.
+- `data["z"].values` is a 3D array, not a 1D axis. For an axis-aligned volume, read the world position of each slice along one line of voxels:
+
+  ```python
+  z = angio["z"].isel(j=0, i=0).values  # World z of each k slice.
+  ```
+- Axes are labeled in the array's [world units](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/#world-units>). Volumes that are overlaid or composited must share them: convert one with `.vd.convert_world_units()` first.
+- Static plots need a 3D array. Reduce `time` first, as in `pwd.mean("time")`, or use `slice_mode="time"` to draw one panel per volume.
+- Multi-pose arrays open as one napari layer per pose. For static plots, use `slice_mode="pose"` or select a pose first.
 
 ## Interactive Exploration with napari
 
@@ -172,11 +187,11 @@ viewer, labels_layers = cf.plotting.plot_napari(
 
 ### Slicing Across Different Spatial Dimensions
 
-By default, napari shows the last two spatial dimensions as a 2D plane and the remaining dimensions (e.g., `time`, `z`) as sliders. If you prefer a different default slicing axis—for example slicing along `y` (depth) instead of `z` (elevation)—use `dim_order` to reorder the spatial axes:
+By default, napari shows the last two spatial dimensions as a 2D plane and the remaining dimensions (e.g., `time`, `z`) as sliders. If you prefer a different default slicing axis—for example slicing along `y` (depth) instead of `z` (elevation)—use `dim_order` to reorder the spatial axes. It takes the array's voxel dimension names (`k`, `j`, `i`), even though the viewer labels the axes `z`, `y`, `x`:
 
 ```python
-# Swap z and y: depth becomes the slider axis.
-viewer, layers = pwd_3d.fusi.plot.napari(dim_order=("y", "z", "x"))
+# Swap k and j: depth becomes the slider axis.
+viewer, layers = pwd_3d.fusi.plot.napari(dim_order=("j", "k", "i"))
 ```
 
 ### 3D Rendering
@@ -188,7 +203,6 @@ For volumetric datasets, napari can render the data in full 3D using volume rend
 `draw_napari_labels` opens a napari viewer with your data as a background image and an empty **Labels** layer on top. You can then paint integer labels directly in the viewer using napari's brush tool—each distinct integer becomes a separate region of interest (ROI).
 
 ```python
-import xarray as xr
 import confusius as cf
 
 pwd = cf.load("sub-01_task-awake_pwd.zarr")
@@ -236,23 +250,23 @@ Prefer drawing in an existing axis-aligned acquisition/scanner frame when availa
 ### Basic Usage
 
 ```python
-import xarray as xr
 import confusius as cf
 
 pwd = cf.load("sub-01_task-awake_pwd.zarr")
+mean_vol = pwd.mean("time")
 
 # Planar data defaults to its singleton world dimension; full 3D data defaults to z.
-plotter = pwd.fusi.plot.volume()
+plotter = mean_vol.fusi.plot.volume()
 ```
 
 ```python
-import xarray as xr
 import confusius as cf
 
 pwd = cf.load("sub-01_task-awake_pwd.zarr")
+mean_vol = pwd.mean("time")
 
 # Planar data defaults to its singleton world dimension; full 3D data defaults to z.
-plotter = cf.plotting.plot_volume(pwd)
+plotter = cf.plotting.plot_volume(mean_vol)
 ```
 
 The function returns a `VolumePlotter` object that manages the underlying Matplotlib `Figure` and `Axes` and supports overlay operations (see [Overlaying Contours](<#overlaying-contours>)).
@@ -272,7 +286,7 @@ By default all coordinates along `slice_mode` are shown. Use `slice_coords` to p
 ```python
 import numpy as np
 
-z = angio["z"].values
+z = angio["z"].isel(j=0, i=0).values  # World z of each k slice.
 margin = max(1, int(round(0.12 * (len(z) - 1))))
 slice_coords = tuple(np.linspace(float(z[margin]), float(z[-margin - 1]), 3))
 
@@ -291,7 +305,7 @@ plotter = angio.fusi.scale.db().fusi.plot.volume(
 
 `slice_mode` can be a world axis (`z`/`y`/`x`) or any extra non-voxel dim, e.g. `time`, `pose`, or a `region` dim such as the one a seed-based connectivity map is stacked along (see [below](<#statistical-maps>) and the [seed-based connectivity example](<https://confusius.tools/pr-preview/pr-569/examples/_built/connectivity/atlas_seed_map/index.md>)). Native voxel dims (`k`/`j`/`i`) are not valid slice modes. Each requested coordinate along that dim becomes its own panel, the same as slicing over `z`.
 
-Display is always in world space, labeled in mm. For already axis-aligned data this is a cheap dim rename onto a regular world grid — the same display `z`/`y`/`x` slicing produces. For oblique data, each panel is resampled onto the world-axis-aligned grid, keeping its own native per-axis resolution, so cells always render rectangular.
+Display is always in world space, labeled in the array's world units. For already axis-aligned data this is a cheap dim rename onto a regular world grid — the same display `z`/`y`/`x` slicing produces. For oblique data, each panel is resampled onto the world-axis-aligned grid, keeping its own native per-axis resolution, so cells always render rectangular.
 
 `transpose=True` swaps which of the two remaining spatial dims is drawn on rows versus columns.
 
@@ -316,7 +330,7 @@ plotter = stat_map.fusi.plot.volume(
 ### Saving and Closing
 
 ```python
-plotter = pwd.fusi.plot.volume(slice_mode="z", cmap="hot")
+plotter = mean_vol.fusi.plot.volume(slice_mode="z", cmap="hot")
 plotter.savefig("sub-01_task-awake_pwd.png", dpi=150)
 plotter.close()
 ```
@@ -330,11 +344,13 @@ Pass any keyword argument accepted by `matplotlib.figure.Figure.savefig` (e.g., 
 ### Basic Usage
 
 ```python
-plotter = t_map.fusi.plot.stat_map(bg_volume=pwd, slice_mode="z", threshold=3.0)
+plotter = t_map.fusi.plot.stat_map(bg_volume=mean_vol, slice_mode="z", threshold=3.0)
 ```
 
 ```python
-plotter = cf.plotting.plot_stat_map(t_map, bg_volume=pwd, slice_mode="z", threshold=3.0)
+plotter = cf.plotting.plot_stat_map(
+    t_map, bg_volume=mean_vol, slice_mode="z", threshold=3.0
+)
 ```
 
 `bg_volume` is optional. Omit it to plot the statistical map on its own. When `alpha` is not provided, the statistical layer is fully opaque wherever it has a value, and the background only shows through where the statistical map has been masked out (typically with `threshold`). If you want the background to remain visible throughout, pass `alpha < 1`.
@@ -353,7 +369,7 @@ Pass `vmin`/`vmax` explicitly to define a custom range, `alpha` or `threshold` t
 
 ```python
 plotter = t_map.fusi.plot.stat_map(
-    bg_volume=pwd.fusi.scale.db(),
+    bg_volume=mean_vol.fusi.scale.db(),
     slice_mode="z",
     threshold=3.0,
     vmax=6.0,
@@ -365,7 +381,7 @@ plotter = t_map.fusi.plot.stat_map(
 ```python
 plotter = cf.plotting.plot_stat_map(
     t_map,
-    bg_volume=pwd.fusi.scale.db(),
+    bg_volume=mean_vol.fusi.scale.db(),
     slice_mode="z",
     threshold=3.0,
     vmax=6.0,
@@ -411,7 +427,7 @@ plotter.add_contours(atlas_fusi.annotation)
 
 This figure is generated in the [register a recording to an Allen fUSI template example](<https://confusius.tools/pr-preview/pr-569/examples/_built/registration/register_to_allen_fusi_template/index.md>), which walks through the full registration and atlas-resampling workflow.
 
-Coordinate matching is done along the plotter's `slice_mode`'s own coordinate value — world position for `z`/`y`/`x`, voxel index for `k`/`j`/`i`, or the facet's own coordinate (e.g. a region label) for a non-spatial `slice_mode` — matching contour panels with those of the previously plotted volume. Slices present in the mask but absent from the volume are skipped with a warning.
+Contours are matched to panels by the plotter's `slice_mode` coordinate: world position for `z`/`y`/`x`, within half of the mask's own slice spacing, or the exact coordinate (e.g. a region label) for a non-spatial `slice_mode`. Slices present in the mask but absent from the volume are skipped with a warning.
 
 ### Contours-only Grid
 
@@ -444,7 +460,7 @@ plotter = atlas_fusi.annotation.fusi.plot.contours(slice_mode="z")
 ```python
 # Every third elevation slice keeps the figure compact while still showing the
 # anatomical depth range.
-composite_slices = list(np.asarray(angio["z"].values, dtype=float)[::3][:-1])
+composite_slices = list(angio["z"].isel(j=0, i=0).values[::3][:-1])
 
 # Two angiography volumes from different sessions of the same subject.
 plotter = angio.fusi.plot.composite(
@@ -455,7 +471,7 @@ plotter = angio.fusi.plot.composite(
 ```python
 # Every third elevation slice keeps the figure compact while still showing the
 # anatomical depth range.
-composite_slices = list(np.asarray(angio["z"].values, dtype=float)[::3][:-1])
+composite_slices = list(angio["z"].isel(j=0, i=0).values[::3][:-1])
 
 # Two angiography volumes from different sessions of the same subject.
 plotter = cf.plotting.plot_composite(
@@ -463,7 +479,7 @@ plotter = cf.plotting.plot_composite(
 )
 ```
 
-By default `angio_2` is resampled onto `angio`'s grid (`resample=True`), so the two volumes do not need to share the same coordinates. Additionally, the function returns a `VolumePlotter` so you can use `add_contours` to layer atlas outlines over the composite.
+By default `angio_2` is resampled onto `angio`'s grid (`resample=True`), so the two volumes do not need to share the same coordinates. They must use the same [world units](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/#world-units>), though. Additionally, the function returns a `VolumePlotter` so you can use `add_contours` to layer atlas outlines over the composite.
 
 ### Normalization Strategies
 
@@ -494,7 +510,6 @@ Carpet plots are primarily used for quality control—for a deeper discussion of
 ### Basic Usage
 
 ```python
-import xarray as xr
 import confusius as cf
 
 brain_mask = cf.load("brain_mask.zarr")
@@ -503,7 +518,6 @@ fig, ax = pwd.fusi.plot.carpet(mask=brain_mask)
 ```
 
 ```python
-import xarray as xr
 import confusius as cf
 
 brain_mask = cf.load("brain_mask.zarr")
@@ -511,7 +525,7 @@ brain_mask = cf.load("brain_mask.zarr")
 fig, ax = cf.plotting.plot_carpet(pwd, mask=brain_mask)
 ```
 
-Without a `mask`, all non-zero voxels are included. With a mask, only voxels where `mask == True` (or `mask > 0` for integer-labeled masks) are shown. See the API reference of `plot_carpet` for more options.
+Without a `mask`, all non-zero voxels are included. With a mask, only voxels where the mask is `True`, or non-zero for an integer label map, are shown. See the API reference of `plot_carpet` for more options.
 
 ## Matrix Plots
 

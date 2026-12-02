@@ -509,7 +509,7 @@ Parameters:
 
 Returns:
 
-- `(windows, z, y, x) numpy.ndarray` –
+- `(windows, k, j, i) numpy.ndarray` –
 
   Axial velocity volumes, where `windows` is the number of temporal sliding windows and `(k, j, i)` are spatial dimensions. Velocity values are in meters per second.
 
@@ -544,7 +544,7 @@ Parameters:
 
 Returns:
 
-- `(1, z, y, x) numpy.ndarray` –
+- `(1, k, j, i) numpy.ndarray` –
 
   B-mode volume, computed as the mean magnitude of the IQ data across time.
 
@@ -641,7 +641,7 @@ Parameters:
 
 Returns:
 
-- `(windows, z, y, x) numpy.ndarray` –
+- `(windows, k, j, i) numpy.ndarray` –
 
   Power Doppler volumes, where `windows` is the number of temporal sliding windows and `(k, j, i)` are spatial dimensions.
 
@@ -941,7 +941,7 @@ Parameters:
 
 Returns:
 
-- `(windows, z, y, x) numpy.ndarray` –
+- `(windows, k, j, i) numpy.ndarray` –
 
   The computed volumes, with `windows` the number of sliding windows used.
 
@@ -1094,7 +1094,7 @@ Parameters:
 
   (`(k, j, i) xarray.DataArray`, default: `None` ) –
 
-  Boolean mask to define clutter regions. Only used by SVD-based clutter filters to compute clutter vectors from masked voxels. If not provided, all voxels are used. The mask spatial dimensions and coordinates must match the IQ data.
+  Boolean mask to define clutter regions. Only used by SVD-based clutter filters to compute clutter vectors from masked voxels. If not provided, all voxels are used. The mask must be on the same voxel grid as the IQ data.
 - #### **`low_cutoff`**
 
   (`int or float`, default: `None` ) –
@@ -1290,7 +1290,7 @@ Parameters:
 
   (`(k, j, i) xarray.DataArray`, default: `None` ) –
 
-  Boolean mask to define clutter regions. Only used by SVD-based clutter filters to compute clutter vectors from masked voxels. If not provided, all voxels are used. The mask spatial dimensions and coordinates must match the IQ data.
+  Boolean mask to define clutter regions. Only used by SVD-based clutter filters to compute clutter vectors from masked voxels. If not provided, all voxels are used. The mask must be on the same voxel grid as the IQ data.
 - #### **`low_cutoff`**
 
   (`int or float`, default: `None` ) –

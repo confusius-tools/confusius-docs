@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
     
@@ -1652,6 +1654,8 @@
       
         
       
+        
+      
     
     
     
@@ -2275,6 +2279,35 @@
     
   
   Xarray Integration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/voxeldata/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-move-3d" viewBox="0 0 24 24"><path d="M5 3v16h16M5 19l6-6"/><path d="m2 6 3-3 3 3M18 16l3 3-3 3"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  VoxelData Geometry
 
     
   </span>
@@ -3892,21 +3925,16 @@
 <strong>poses</strong>). At each pose, it acquires one or more images. Combining these images extends
 the field of view beyond a single probe position.</p>
 <p>Multiple <abbr title="Functional Ultrasound Imaging">fUSI</abbr> systems support this approach, including Iconeus, EchoFrame, and <abbr title="Alan Urban Technology &amp; Consulting">AUTC</abbr>.
-ConfUSIus represents these acquisitions with a <code>pose</code> dimension. Spatial geometry
-and acquisition times can each be shared or vary by pose.</p>
+ConfUSIus represents these acquisitions with a <code>pose</code> dimension. Every pose has its
+own voxel-to-world affine; acquisition times may be shared or differ by pose.</p>
 <h2 id="the-multi-pose-data-model">The Multi-Pose Data Model<a class="headerlink" href="#the-multi-pose-data-model" title="Permanent link">&para;</a></h2>
-<p>Multi-pose arrays end in <code>(k, j, i)</code>, with leading dimensions in any order.
-Creation preserves that order. Canonicalization groups extra dimensions first, then
-keeps <code>time</code> and <code>pose</code> in their input order. Stacking separate poses in a time series
-creates <code>(...extra, time, pose, k, j, i)</code>.</p>
+<p>A pose is a probe position, so <code>pose</code> is always a geometry dimension: the array holds
+one voxel-to-world affine per pose, and <code>data.vd.geometry_dims</code> is <code>("pose",)</code>.</p>
 <ul>
-<li><strong>Geometry.</strong> A pose is a probe position, so every pose carries its own affine:
-  pass an <code>(npose, 4, 4)</code> stack, which gives <code>geometry_dims=("pose",)</code>. Poses may
-  have identical affines, but a <code>pose</code> dimension sharing a single <code>(4, 4)</code> affine
-  is rejected; use another dimension name for axes that are not probe positions.
-  Select a pose before selecting by world position, for example
-  <code>data.isel(pose=0).sel(z=1.2)</code>. See <a href="../voxeldata/#the-voxeldata-model">The VoxelData
-  Model</a>.</li>
+<li><strong>Geometry</strong>: World coordinates <code>(z, y, x)</code> have dimensions <code>(pose, k, j, i)</code>. Poses
+  may have identical affines, but a <code>pose</code> dimension sharing a single <code>(4, 4)</code> affine
+  is rejected; use another dimension name for axes that are not probe positions. See
+  <a href="../voxeldata/#geometry-dimensions">Geometry Dimensions</a>.</li>
 <li>
 <p><strong>Timing</strong>: When poses are acquired sequentially, their timestamps differ. The time
   coordinate then has dimensions <code>(time, pose)</code> rather than <code>(time,)</code>. Selecting one
@@ -3916,6 +3944,15 @@ creates <code>(...extra, time, pose, k, j, i)</code>.</p>
 </span></code></pre></div>
 </li>
 </ul>
+<p>Poses acquired simultaneously share a 1D <code>time</code> coordinate. See <a href="../voxeldata/#temporal-conventions">Temporal
+  Conventions</a> for what the timestamps and their
+  attributes describe in each case.
+- <strong>Dimension order</strong>: Only the trailing <code>(k, j, i)</code> order is fixed. <code>time</code>, <code>pose</code>,
+  and other leading dimensions keep the order you give them; stacking separate poses
+  gives <code>(time, pose, k, j, i)</code>.
+- <strong>Pose labels</strong>: Any unique values, such as integers or names. Relabel poses with
+  <code>.vd.assign_geometry_coords(pose=[...])</code> rather than <code>.assign_coords()</code>, which
+  cannot update the geometry.</p>
 <p>These differences matter when selecting data by position or time and when processing the
 recording as a single volume. We'll cover these topics in the sections below.</p>
 <h2 id="loading-and-constructing-multi-pose-data">Loading and Constructing Multi-Pose Data<a class="headerlink" href="#loading-and-constructing-multi-pose-data" title="Permanent link">&para;</a></h2>
@@ -3930,7 +3967,7 @@ acquisition, moving the probe to four different positions.</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">confusius</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cf</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">pwd</span> <span class="o">=</span> <span class="n">cf</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">&quot;sub-01_task-awake_pwd.scan&quot;</span><span class="p">)</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">pwd</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="go">&lt;xarray.DataArray &#39;scan_data&#39; (time: 409, pose: 4, k: 4, j: 92, i: 118)&gt; Size: 568MB</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="go">&lt;xarray.DataArray &#39;sub-01_task-awake_pwd&#39; (time: 409, pose: 4, k: 4, j: 92, i: 118)&gt; Size: 568MB</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="go">dask.array&lt;transpose, shape=(409, 4, 4, 92, 118), dtype=float64, chunksize=(106, 4, 4, 92, 106), chunktype=numpy.ndarray&gt;</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="go">Coordinates:</span>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="go">    time       (time, pose) float64 13kB 0.4 2.05 0.95 1.5 ... 899.7 898.6 899.1</span>
@@ -3938,21 +3975,25 @@ acquisition, moving the probe to four different positions.</p>
 </span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="go">  * k          (k) int64 32B 0 1 2 3</span>
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="go">  * j          (j) int64 736B 0 1 2 3 ... 89 90 91</span>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="go">  * i          (i) int64 944B 0 1 2 3 ... 116 117</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="go">    z          (pose, k, j, i) float64 1MB ...</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="go">    y          (pose, k, j, i) float64 1MB ...</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="go">    x          (pose, k, j, i) float64 1MB ...</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="go">Attributes:</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="go">    device_serial_number:  ASAO0000</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="go">    software_version:      IcoScan v.1.9.0</span>
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="go">    iconeus_scan_mode:     4Dscan</span>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="go">    iconeus_subject:       sub-01</span>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="go">    iconeus_session:       task-awake</span>
-</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="go">    iconeus_scan:          sub-01_task-awake_pwd</span>
-</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="go">    ...</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="go">  * z          (pose, k, j, i) float64 1MB ...</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="go">  * y          (pose, k, j, i) float64 1MB ...</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="go">  * x          (pose, k, j, i) float64 1MB ...</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="go">Indexes:</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="go">  ┌ z        VoxelToWorldIndex</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="go">  │ y</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="go">  └ x</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="go">Attributes:</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="go">    device_serial_number:      ASAO0000</span>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="go">    software_version:          IcoScan v.1.9.0</span>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="go">    iconeus_acquisition_mode:  4Dscan</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="go">    iconeus_subject:           sub-01</span>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="go">    iconeus_session:           task-awake</span>
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="go">    iconeus_scan:              sub-01_task-awake_pwd</span>
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="go">    ...</span>
 </span></code></pre></div>
-<p>Named world frames are available through <code>pwd.vd.affines</code>.
-<a href="#pose-consolidation">Consolidating</a> the four poses would therefore produce a 3D+t
-recording with <strong>16 elevation slices</strong>.</p>
+<p><a href="#pose-consolidation">Consolidating</a> the four poses would therefore produce a 3D+t
+recording with <strong>16 elevation slices</strong>. Named world frames are available through
+<code>pwd.vd.affines</code>.</p>
 <h4 id="scan-v2-binary">SCAN v2 (binary)<a class="headerlink" href="#scan-v2-binary" title="Permanent link">&para;</a></h4>
 <p>IcoScan generally writes multi-pose SCAN v2 recordings as already-consolidated volumes,
 when possible. <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;load&lt;/span&gt;" href="../../api/io/#confusius.io.load"><code>confusius.load</code></a> then returns an array <strong>without
@@ -3971,11 +4012,15 @@ when possible. <a class="autorefs autorefs-internal" title="&lt;span class=&quot
 </span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="go">  * z           (k, j, i) float64 1MB ...</span>
 </span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="go">  * y           (k, j, i) float64 1MB ...</span>
 </span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="go">  * x           (k, j, i) float64 1MB ...</span>
-</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="go">Attributes:</span>
-</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="go">    probe_model:                         IcoPrime 4D MultiArray</span>
-</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="go">    iconeus_scan_format:                 v2</span>
-</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="go">    iconeus_acquisition_mode:            4Dscan</span>
-</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="go">    ...</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="go">Indexes:</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="go">  ┌ z        VoxelToWorldIndex</span>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="go">  │ y</span>
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="go">  └ x</span>
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="go">Attributes:</span>
+</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="go">    probe_model:                         IcoPrime 4D MultiArray</span>
+</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="go">    iconeus_scan_format:                 v2</span>
+</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="go">    iconeus_acquisition_mode:            4Dscan</span>
+</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="go">    ...</span>
 </span></code></pre></div>
 <p>Here, the 16 slices come from the four linear arrays spaced 2.1 mm apart and four motor
 steps spaced 0.525 mm apart. A full volume takes 2.4 s to acquire.</p>
@@ -3995,7 +4040,7 @@ loading data saved with <a class="autorefs autorefs-internal" title="&lt;span cl
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">confusius</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cf</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">pwd</span> <span class="o">=</span> <span class="n">cf</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">&quot;sub-01_task-awake_pwd_multipose.zarr&quot;</span><span class="p">)</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Dimensions: (time, pose, k, j, i)</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Dimensions as saved, e.g. (time, pose, k, j, i).</span>
 </span></code></pre></div>
 <h3 id="multi-pose-nifti-files">Multi-Pose NIfTI Files<a class="headerlink" href="#multi-pose-nifti-files" title="Permanent link">&para;</a></h3>
 <p>Recordings stored as separate NIfTI files can be loaded as a multi-pose array using the
@@ -4032,32 +4077,46 @@ workflow.</p>
   <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;stack_poses&lt;/span&gt;" href="../../api/multipose/#confusius.multipose.stack_poses"><code>stack_poses</code></a>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">confusius.multipose</span><span class="w"> </span><span class="kn">import</span> <span class="n">stack_poses</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">poses</span> <span class="o">=</span> <span class="p">[</span><span class="n">cf</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;pose-</span><span class="si">{</span><span class="n">p</span><span class="si">}</span><span class="s2">.nii.gz&quot;</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;one&quot;</span><span class="p">,</span> <span class="s2">&quot;two&quot;</span><span class="p">,</span> <span class="s2">&quot;three&quot;</span><span class="p">,</span> <span class="s2">&quot;four&quot;</span><span class="p">)]</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">multipose</span> <span class="o">=</span> <span class="n">stack_poses</span><span class="p">(</span><span class="n">poses</span><span class="p">)</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="c1"># Dimensions: (time, pose, k, j, i)</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;one&quot;</span><span class="p">,</span> <span class="s2">&quot;two&quot;</span><span class="p">,</span> <span class="s2">&quot;three&quot;</span><span class="p">,</span> <span class="s2">&quot;four&quot;</span><span class="p">]</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">poses</span> <span class="o">=</span> <span class="p">[</span><span class="n">cf</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;pose-</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.nii.gz&quot;</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">]</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">multipose</span> <span class="o">=</span> <span class="n">stack_poses</span><span class="p">(</span><span class="n">poses</span><span class="p">,</span> <span class="n">pose</span><span class="o">=</span><span class="n">names</span><span class="p">)</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="c1"># Dimensions: (time, pose, k, j, i)</span>
 </span></code></pre></div>
 </li>
 </ul>
-<p>If the poses have different timestamps, <code>stack_poses</code> automatically creates a <code>(time,
+<p>Without <code>pose</code>, the poses are labeled <code>0</code>, <code>1</code>, and so on. If the poses have
+  different timestamps, <code>stack_poses</code> automatically creates a <code>(time,
   pose)</code> time coordinate instead of a shared 1D coordinate.</p>
 <h2 id="working-with-multi-pose-arrays">Working with Multi-Pose Arrays<a class="headerlink" href="#working-with-multi-pose-arrays" title="Permanent link">&para;</a></h2>
-<p>Most Xarray operations, including arithmetic, reductions, indexing with <code>.isel</code>, and
-mask extraction, work directly on multi-pose arrays.</p>
+<p>Arithmetic, reductions over <code>time</code>, and selecting poses with <code>.isel</code> or <code>.sel</code> work
+directly on multi-pose arrays. So do <code>.vd.spacing</code> and <code>.vd.bounding_box</code>, which
+encloses all poses.</p>
 <p>For <a href="../visualization/#interactive-exploration-with-napari">napari visualization</a>, each
 pose appears as a separate layer, positioned using its own affine:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">viewer</span><span class="p">,</span> <span class="n">layers</span> <span class="o">=</span> <span class="n">pwd</span><span class="o">.</span><span class="n">fusi</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">napari</span><span class="p">()</span>
 </span></code></pre></div>
 <p>Layers are named <code>&lt;data name&gt; [pose &lt;value&gt;]</code>. The CLI behaves the same way.</p>
-<p>Operations that resolve <em>positions</em> or <em>timestamps</em>, however, need a scalar <code>pose</code>
-first, per <a href="#the-multi-pose-data-model">The Multi-Pose Data Model</a> above:</p>
+<p>Because each pose has its own grid, other operations need more care:</p>
+<ul>
+<li>
+<p><strong>Positions and timestamps</strong> need a scalar <code>pose</code> first:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">pose0</span> <span class="o">=</span> <span class="n">pwd</span><span class="o">.</span><span class="n">sel</span><span class="p">(</span><span class="n">pose</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">shallow</span> <span class="o">=</span> <span class="n">pose0</span><span class="o">.</span><span class="n">sel</span><span class="p">(</span><span class="n">z</span><span class="o">=</span><span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">))</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">subset</span> <span class="o">=</span> <span class="n">pose0</span><span class="o">.</span><span class="n">sel</span><span class="p">(</span><span class="n">time</span><span class="o">=</span><span class="nb">slice</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">60</span><span class="p">))</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">at_depth</span> <span class="o">=</span> <span class="n">pose0</span><span class="o">.</span><span class="n">sel</span><span class="p">(</span><span class="n">y</span><span class="o">=</span><span class="mf">1.2</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;nearest&quot;</span><span class="p">)</span>  <span class="c1"># Nearest voxel inside the grid.</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">subset</span> <span class="o">=</span> <span class="n">pose0</span><span class="o">.</span><span class="n">sel</span><span class="p">(</span><span class="n">time</span><span class="o">=</span><span class="nb">slice</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">60</span><span class="p">))</span>
 </span></code></pre></div>
-<p>Operations requiring a single spatial grid, such as <a href="../registration/">registration</a>,
-need either a single pose or a <a href="#pose-consolidation">consolidated volume</a>. Similarly, a
-single NIfTI file cannot store multiple pose-dependent affines; use separate <code>{chunk}</code>
-files or consolidate first.</p>
+</li>
+</ul>
+<p>The same holds for <code>.vd.origin</code> and, with per-pose timestamps, <code>.vd.dt</code>. See
+  <a href="../voxeldata/#selecting-by-world-coordinate">Selecting by world coordinate</a>.
+- <strong>Masks and label maps</strong> need a <code>pose</code> dimension of their own, such as <code>(pose, k, j,
+  i)</code>. A single <code>(k, j, i)</code> map is only accepted when every pose has the same grid.
+- <strong>Reducing over <code>pose</code></strong>, as in <code>pwd.mean("pose")</code>, returns a plain array without
+  world coordinates, since no single geometry describes the result.
+  <a href="#pose-consolidation">Consolidate</a> the poses instead.
+- <strong>A single spatial grid</strong> is required by <a href="../registration/">registration</a> and by a
+  NIfTI file. Use a single pose or a <a href="#pose-consolidation">consolidated volume</a>, or
+  save one NIfTI file per pose with <code>{chunk}</code>.</p>
 <h2 id="slice-timing-correction">Slice Timing Correction<a class="headerlink" href="#slice-timing-correction" title="Permanent link">&para;</a></h2>
 <p>In sequential acquisitions, different poses (or slices) are measured at different times.
 Comparing them at the same volume index can therefore mix signals acquired at different
@@ -4104,14 +4163,14 @@ consolidated volume. Apply a common frame or remove the varying frame first.</p>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">pwd</span> <span class="o">=</span> <span class="n">cf</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">&quot;sub-01_task-awake_pwd.scan&quot;</span><span class="p">)</span>
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">volume</span> <span class="o">=</span> <span class="n">cf</span><span class="o">.</span><span class="n">multipose</span><span class="o">.</span><span class="n">consolidate_poses</span><span class="p">(</span><span class="n">pwd</span><span class="p">)</span>
 </span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">volume</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="go">&lt;xarray.DataArray &#39;scan_data&#39; (time: 409, k: 16, j: 92, i: 118)&gt;</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="go">&lt;xarray.DataArray &#39;sub-01_task-awake_pwd&#39; (time: 409, k: 16, j: 92, i: 118)&gt;</span>
 </span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="go">Coordinates:</span>
 </span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="go">  * time        (time) ...</span>
 </span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="go">  * k           (k) 0 1 2 ... 15</span>
 </span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="go">    slice_time  (time, k) ...</span>
-</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="go">    z           (k, j, i) ...</span>
-</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="go">    y           (k, j, i) ...</span>
-</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="go">    x           (k, j, i) ...</span>
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="go">  * z           (k, j, i) ...</span>
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="go">  * y           (k, j, i) ...</span>
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="go">  * x           (k, j, i) ...</span>
 </span></code></pre></div>
 <p>The four poses, each with four slices, become <strong>16 elevation positions spanning −3.85 to
 4.02 mm</strong>. The new 1D <code>time</code> coordinate records the time of each complete volume,
@@ -4149,9 +4208,9 @@ per pose:</p>
 </span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="c1"># Reload all poses together</span>
 </span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">anat</span> <span class="o">=</span> <span class="n">cf</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">&quot;sub-01_acq-anat_chunk-</span><span class="si">{chunk}</span><span class="s2">_pwd.nii.gz&quot;</span><span class="p">)</span>
 </span></code></pre></div>
-<p>Pose labels may otherwise be any unique values, but files are numbered by label, so
-saving chunks requires unique, non-negative integers; relabel with
-<code>.vd.assign_geometry_coords(pose=[...])</code> first if needed. Loading sorts chunks by
+<p>Files are numbered by pose label, so saving chunks requires unique, non-negative
+integer labels; relabel other poses with <code>.vd.assign_geometry_coords(pose=[...])</code>
+first. Loading sorts chunks by
 number, so poses saved out of order come back sorted. The <code>{chunk}</code> placeholder must
 appear exactly once in the filename (not in a directory name). Without it, saving to
 NIfTI requires selecting one pose or consolidating the array first.</p>

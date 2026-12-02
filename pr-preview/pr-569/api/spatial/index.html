@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
     
@@ -1447,6 +1449,8 @@
       
         
       
+        
+      
     
     
     
@@ -2148,6 +2152,35 @@
     
   
   Xarray Integration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../voxeldata/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-move-3d" viewBox="0 0 24 24"><path d="M5 3v16h16M5 19l6-6"/><path d="m2 6 3-3 3 3M18 16l3 3-3 3"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  VoxelData Geometry
 
     
   </span>
@@ -3598,6 +3631,8 @@
       
         
       
+        
+      
     
     
     
@@ -3718,8 +3753,8 @@
     <div class="doc doc-contents ">
 
         <p>Smooth a DataArray spatially using a Gaussian kernel.</p>
-<p>FWHM values are specified in physical units and converted to voxel-space sigma
-values using the voxel spacing of each dimension. Only the native voxel dimensions
+<p>FWHM values are specified in world units and converted to voxel-space sigma
+values using the world spacing of each voxel dimension (<code>.vd.spacing</code>). Only the native voxel dimensions
 <code>k</code>, <code>j</code>, and <code>i</code> are smoothed; other dimensions, such as <code>time</code> or <code>pose</code>, are
 never smoothed.</p>
 
@@ -3793,9 +3828,10 @@ the input.</p>
               <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
             –
           <div class="doc-md-description">
-            <p>If <code>fwhm</code> is a dict and any key is not one of <code>k</code>, <code>j</code>, <code>i</code>, or if any
-smoothed dimension has non-uniform or undefined coordinate spacing, or is
-chunked (for Dask-backed arrays).</p>
+            <p>If <code>fwhm</code> is a dict and any key is not one of <code>k</code>, <code>j</code>, <code>i</code>, if any
+smoothed dimension has irregular voxel labels (undefined spacing) or is
+chunked (for Dask-backed arrays), or if voxel spacing differs across
+geometry dimensions such as <code>pose</code>.</p>
           </div>
         </li>
     </ul>
@@ -3808,15 +3844,15 @@ chunked (for Dask-backed arrays).</p>
     \sigma_{\text{vox}} = \frac{\text{FWHM}}{
         2 \sqrt{2 \ln 2} \cdot \Delta}
 \]</div>
-<p>where <span class="arithmatex">\(\Delta\)</span> is the coordinate spacing for that dimension, in the same
-physical units as <code>fwhm</code>.</p>
+<p>where <span class="arithmatex">\(\Delta\)</span> is the world spacing of that voxel dimension (<code>.vd.spacing</code>), in
+the same world units as <code>fwhm</code>.</p>
 <p>Smoothing is applied via
 <a class="autorefs autorefs-external" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.gaussian_filter.html#scipy.ndimage.gaussian_filter"><code>scipy.ndimage.gaussian_filter</code></a> with zero sigma for
 non-smoothed dimensions, making the operation separable and efficient.</p>
 </details>
 
 <p><span class="doc-section-title">Examples:</span></p>
-    <p>Smooth isotropically with a 0.3 (coordinate-unit) FWHM kernel:</p>
+    <p>Smooth isotropically with a 0.3 (world-unit) FWHM kernel:</p>
     <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">confusius</span>  <span class="c1"># noqa: F401</span>

@@ -260,7 +260,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x71a8cac73a10>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x728acd810050>
     ```
 - [ ] Attributes: (24)
 
@@ -360,14 +360,15 @@ xarray.DataArray
 
   25.0
 
-ConfUSIus also registers a `.fusi` accessor on every DataArray, which exposes fUSI-specific helpers and methods. For example, we can inspect the sampling step along each dimension. Note that for this recording, the temporal step isn't defined because the time coordinate isn't regularly sampled. See the [Working with Xarray](<https://confusius.tools/pr-preview/pr-569/user-guide/xarray/index.md>) guide for a broader overview of the accessor.
+Two accessors are available on every DataArray. Geometry lives on the `.vd` accessor, while ConfUSIus's `.fusi` accessor exposes fUSI-specific helpers such as scaling, plotting, and saving. For example, `.vd.spacing` gives the physical voxel spacing along `k`, `j`, and `i`, and `.vd.dt` the time step. Note that for this recording, `.vd.dt` is `None` because the time coordinate isn't regularly sampled. See the [Working with Xarray](<https://confusius.tools/pr-preview/pr-569/user-guide/xarray/index.md>) guide for a broader overview of the accessors.
 
 ```python
-data.vd.spacing
+data.vd.spacing, data.vd.dt
 ```
 
 ```text
-{'k': 0.4000000059604645, 'j': 0.04831999912858009, 'i': 0.10000000149011612}
+({'k': 0.4000000059604645, 'j': 0.04831999912858009, 'i': 0.10000000149011612},
+ None)
 ```
 
 ## Lazy loading and when to compute
@@ -679,7 +680,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x71a93054a490>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x728b30206490>
     ```
 - [ ] Attributes: (24)
 
@@ -783,9 +784,9 @@ Here we define a region of interest (ROI) in world coordinates. This is often mo
 
 > [!WARNING]
 >
-> **World-coordinate `.sel` requires an axis-aligned recording**
+> **World-coordinate ranges require an axis-aligned recording**
 >
-> `.sel` works because this recording's voxel-to-world affine is axis-aligned (no rotation or shear), so a range of `y`/`x` values maps onto a rectangular block of `j`/`i` indices. When the affine is oblique, a range of world coordinates no longer picks out an axis-aligned block of voxels, so `.sel` cannot be used for ROI selection. Instead, index into `k`/`j`/`i` directly or resample the recording.
+> `.sel` works because this recording's voxel-to-world affine is axis-aligned (no rotation or shear), so a range of `y`/`x` values maps onto a rectangular block of `j`/`i` indices. When the affine is oblique, a range of world coordinates no longer picks out a block of voxels, so `.sel` cannot select a range: only point lookups giving `z`, `y`, and `x` together work. To select a block, index into `k`/`j`/`i` directly or resample the recording.
 
 ```python
 roi = data.sel(y=slice(3.5, 7.5), x=slice(-2.0, 2.0))
@@ -1035,7 +1036,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x71a8c823e990>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x728acaf2ead0>
     ```
 - [ ] Attributes: (24)
 
@@ -1340,7 +1341,7 @@ _ = ax.legend(loc="upper right")
 
 ## Compute and plot the mean power Doppler volume
 
-This recording has a single brain slice, so averaging over time leaves a 2D image. We convert it to decibel-scale and display it using ConfUSIus's `plot_volume` and `.fusi.scale` accessors.
+This recording has a single brain slice, so averaging over time leaves a 2D image. We convert it to decibel-scale with the `.fusi.scale` accessor and display it with `plot_volume`.
 
 ```python
 mean_db = data.mean("time").fusi.scale.db()
@@ -1377,7 +1378,7 @@ mean_db_masked.fusi.save(
 
 ---
 
-**Total running time:** 10.4 s
+**Total running time:** 8.5 s
 
 [Launch in Binder](<https://mybinder.org/v2/gh/confusius-tools/confusius/feat/voxeldata-integration?urlpath=lab/tree/docs/examples/01_io/01_confusius_xarray_101.py>) [Download .py](<https://confusius.tools/pr-preview/pr-569/examples/_built/io/confusius_xarray_101.py>) [Download .ipynb](<https://confusius.tools/pr-preview/pr-569/examples/_built/io/confusius_xarray_101.ipynb>)
 

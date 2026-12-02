@@ -283,7 +283,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x76be8d1a8110>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x74dbe700c1d0>
     ```
 - [ ] Attributes: (24)
 
@@ -395,29 +395,38 @@ xarray.DataArray
 > multipose = cf.multipose.stack_poses(poses)
 > ```
 >
-> Each input must be a compatible single-pose VoxelData array with the same time length and voxel grid. `stack_poses` preserves each pose's geometry and, when timestamps differ, its `(time, pose)` time coordinate. By default, pose labels are `0, 1, ...`; pass `pose=[...]` to provide your own labels.
+> Each input must be a compatible single-pose VoxelData array with the same time length and voxel grid. `stack_poses` preserves each pose's geometry and, when timestamps differ, its `(time, pose)` time coordinate. By default, pose labels are `0, 1, ...`; pass `pose=[...]` to provide your own. Labels can be any unique values, such as `["left", "center", "right"]`.
 
-Looking at each pose's origin confirms they sit at different physical positions along the elevation axis (`z`), stepped by about 1 mm. Their time origins gives us their offset start times.
+## Geometry of a multi-pose array
+
+In ConfUSIus, `pose` is always a geometry dimension: the array carries one voxel-to-world affine per pose. `.vd.geometry_dims` names the dimensions the geometry depends on, and `.vd.voxel_to_world` returns the affines stacked along `pose`.
 
 ```python
-origins = [multipose.isel(pose=p).vd.origin for p in range(multipose.sizes["pose"])]
-for dim in ("z", "y", "x"):
-    print(f"{dim} origins:", tuple(round(origin[dim], 2) for origin in origins))
-print("time origins:", tuple(multipose.time.isel(time=0).values.round(2)))
+print("geometry dimensions:", multipose.vd.geometry_dims)
+print("voxel-to-world shape:", multipose.vd.voxel_to_world.shape)
 ```
 
 ```text
-z origins: (0.01, -0.99, -1.99, -3.0)
-y origins: (-0.04, -0.04, -0.04, -0.04)
-x origins: (0.01, 0.01, 0.01, 0.01)
-time origins: (np.float64(0.0), np.float64(0.6), np.float64(1.2), np.float64(1.8))
+geometry dimensions: ('pose',)
+voxel-to-world shape: (4, 4, 4)
 ```
 
-## Pose-transparent vs. pose-specific geometry
+Some geometry queries are well-defined without picking a pose. When voxel spacing is identical across poses, `.vd.spacing` works directly on the multi-pose array. `.vd.bounding_box` and `.vd.geometry_center` describe the region enclosing all poses.
 
-Some geometry queries are well-defined without picking a pose. For example, when voxel spacing is identical across poses, `.vd.spacing` works directly on the multi-pose array.
+```python
+z_min, z_max = multipose.vd.bounding_box["z"]
+print("spacing (pose-transparent):", multipose.vd.spacing)
+print(f"z extent of all poses: {z_min:.2f} to {z_max:.2f} {multipose.vd.world_units}")
+```
 
-Origin and direction, however, are inherently single-grid concepts, so they require selecting a scalar pose first.
+```text
+spacing (pose-transparent): {'k': 0.4000000059604645, 'j': 0.10000000149011612, 'i': 0.10999999940395355}
+z extent of all poses: -3.20 to 0.21 mm
+```
+
+Origin and direction, however, are inherently single-grid concepts, so `.vd.origin` and `.vd.direction` require selecting a scalar pose first. So does the time step `.vd.dt`, because each pose has its own timestamps in this recording.
+
+Looking at each pose's origin confirms they sit at different physical positions along the elevation axis (`z`), stepped by about 1 mm. Their time origins give us their offset start times.
 
 > [!WARNING]
 >
@@ -426,19 +435,19 @@ Origin and direction, however, are inherently single-grid concepts, so they requ
 > `.sel(z=..., y=..., x=...)` raises `ValueError` on pose-dependent data unless `pose` was already reduced to a scalar, e.g. `.isel(pose=0).sel(z=..., y=..., x=...)`. Resolving a world coordinate to a voxel means picking one pose first; ConfUSIus never resamples poses onto a shared grid implicitly.
 
 ```python
-pose0_origin = multipose.isel(pose=0).vd.origin
-pose3_origin = multipose.isel(pose=3).vd.origin
-print("spacing (pose-transparent):", multipose.vd.spacing)
-print("z origins (pose 0, 3):", (pose0_origin["z"], pose3_origin["z"]))
-print(
-    "time origins (pose 0, 3):", tuple(multipose.time.isel(time=0, pose=[0, 3]).values)
-)
+origins = [multipose.isel(pose=p).vd.origin for p in range(multipose.sizes["pose"])]
+for dim in ("z", "y", "x"):
+    print(f"{dim} origins:", tuple(round(origin[dim], 2) for origin in origins))
+print("time origins:", tuple(multipose.time.isel(time=0).values.round(2)))
+print("time step (pose 0):", round(multipose.isel(pose=0).vd.dt, 2))
 ```
 
 ```text
-spacing (pose-transparent): {'k': 0.4000000059604645, 'j': 0.10000000149011612, 'i': 0.10999999940395355}
-z origins (pose 0, 3): (0.00559999980032444, -2.9953997135162354)
-time origins (pose 0, 3): (np.float64(0.0), np.float64(1.8))
+z origins: (0.01, -0.99, -1.99, -3.0)
+y origins: (-0.04, -0.04, -0.04, -0.04)
+x origins: (0.01, 0.01, 0.01, 0.01)
+time origins: (np.float64(0.0), np.float64(0.6), np.float64(1.2), np.float64(1.8))
+time step (pose 0): 2.4
 ```
 
 ## Visualize each pose
@@ -465,7 +474,7 @@ plotter = cf.plotting.plot_volume(
 
 ## Save back to per-pose NIfTI files
 
-Use the same `{chunk}` placeholder with `confusius.save` to write one NIfTI file and JSON sidecar per pose, preserving each pose's geometry and timing. Chunk indices come from the `pose` labels, which must be unique non-negative integers.
+Use the same `{chunk}` placeholder with `confusius.save` to write one NIfTI file and JSON sidecar per pose, preserving each pose's geometry and timing. Chunk indices come from the `pose` labels, which must be unique non-negative integers for this format. Relabel other poses first with `.vd.assign_geometry_coords`, e.g. `multipose.vd.assign_geometry_coords(pose=[0, 1, 2, 3])`. Do not relabel a geometry dimension with Xarray's `assign_coords`, which does not update the geometry.
 
 This demonstration saves only the first ten frames to a temporary directory to keep the example quick and avoid leaving files behind.
 
@@ -486,7 +495,7 @@ consolidated
 
 xarray.DataArray
 
-'scan\_data'
+'sub-cp230420a\_ses-1MEDISOses5\_task-rest\_acq-3dfusi\_probe-linear\_chunk-0\_pwd'
 
 - time: 1500
 - k: 4
@@ -724,7 +733,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x76be792a2cf0>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x74dbd10aef20>
     ```
 - [ ] Attributes: (24)
 
@@ -839,7 +848,7 @@ plotter = cf.plotting.plot_volume(
 
 ---
 
-**Total running time:** 16.9 s
+**Total running time:** 14.0 s
 
 [Launch in Binder](<https://mybinder.org/v2/gh/confusius-tools/confusius/feat/voxeldata-integration?urlpath=lab/tree/docs/examples/03_multipose/01_load_multipose_recordings.py>) [Download .py](<https://confusius.tools/pr-preview/pr-569/examples/_built/multipose/load_multipose_recordings.py>) [Download .ipynb](<https://confusius.tools/pr-preview/pr-569/examples/_built/multipose/load_multipose_recordings.ipynb>)
 

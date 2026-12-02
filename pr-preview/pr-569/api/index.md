@@ -63,4 +63,7 @@ Complete reference documentation for the ConfUSIus API. Please refer to the [use
   Xarray integration providing DataArray accessors for fUSI data.
 - ---
 
+  The `.vd` accessor of the VoxelData package: voxel-to-world affines, named frames, world transforms, and units.
+- ---
+
   Fetchers for publicly available fUSI datasets with automatic caching and offline support.

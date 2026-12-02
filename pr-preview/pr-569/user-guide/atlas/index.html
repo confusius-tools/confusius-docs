@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
     
@@ -1585,6 +1587,8 @@
       
         
       
+        
+      
     
     
     
@@ -2208,6 +2212,35 @@
     
   
   Xarray Integration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/voxeldata/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-move-3d" viewBox="0 0 24 24"><path d="M5 3v16h16M5 19l6-6"/><path d="m2 6 3-3 3 3M18 16l3 3-3 3"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  VoxelData Geometry
 
     
   </span>
@@ -3821,7 +3854,11 @@ works, covering mouse, rat, human, zebrafish, and more, at several resolutions.<
 </span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="go">    world_to_base:  [[1. 0. 0. 0.]\n [0. 1. 0. 0.]\n [0. 0. 1. 0.]\n [0. 0. 0...</span>
 </span></code></pre></div>
 <p>Coordinates are in millimeters, so an atlas plots and registers against <abbr title="Functional Ultrasound Imaging">fUSI</abbr> recordings
-directly.</p>
+directly; convert a recording in other units with <code>.vd.convert_world_units("mm")</code>
+first.</p>
+<p><code>attrs["world_to_base"]</code> maps the atlas's current world space back to the original
+BrainGlobe space, which region meshes need. It starts as an identity affine and
+becomes the composed transform, possibly a displacement field, after resampling.</p>
 <div class="admonition tip">
 <p class="admonition-title">Building your own atlas</p>
 <p>Because ConfUSIus leans on the BrainGlobe atlas format, a custom atlas (for example
@@ -3992,7 +4029,8 @@ using an affine, B-spline, or displacement-field transform from
 <p>Resampling can be costly, so it is worth doing once and caching the result.
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;save_atlas&lt;/span&gt;" href="../../api/io/#confusius.io.save_atlas"><code>save_atlas</code></a> / <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;load_atlas&lt;/span&gt;" href="../../api/io/#confusius.io.load_atlas"><code>load_atlas</code></a> write
 the whole atlas (arrays, structure hierarchy, and region meshes) to a Zarr store and
-read it back ready to use. The
+read it back ready to use. The store is an ordinary VoxelData Dataset store, so
+<code>voxeldata.load_dataset</code> also reads its arrays with their geometry. The
 <a href="../../examples/_built/registration/register_to_allen_fusi_template/">Register a recording to an Allen <abbr title="Functional Ultrasound Imaging">fUSI</abbr> template</a>
 example walks through the full register → resample → save → reload workflow.</p>
 <h2 id="api-reference">API Reference<a class="headerlink" href="#api-reference" title="Permanent link">&para;</a></h2>
