@@ -6,7 +6,7 @@ Current development version for the next ConfUSIus release.
 
 ### 💥 Breaking changes
 
-- ConfUSIus now takes its spatial geometry, mask and label extraction, and Zarr persistence from the standalone [`voxeldata`](<https://github.com/confusius-tools/voxeldata>) package (`voxeldata[io]>=0.0.10`). Geometry and extraction move from `.fusi` to the flat `.vd` accessor, while `.fusi` keeps fUSI analysis, plotting, and I/O. Replace earlier calls as follows ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)):
+- ConfUSIus now takes its spatial geometry, mask and label extraction, and Zarr persistence from the standalone [`voxeldata`](<https://github.com/confusius-tools/voxeldata>) package (`voxeldata[io]>=0.0.11`). Geometry and extraction move from `.fusi` to the flat `.vd` accessor, while `.fusi` keeps fUSI analysis, plotting, and I/O. Replace earlier calls as follows ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)):
 
   | Before | Now |
   | --- | --- |
@@ -49,12 +49,18 @@ Current development version for the next ConfUSIus release.
 - World-coordinate selection with `method="nearest"` honours `tolerance`. On oblique grids, scalar labels are accepted and points outside the grid raise instead of matching the nearest edge voxel ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - Arrays whose affine is axis-aligned up to single-precision noise, such as those loaded from a NIfTI qform, are treated as axis-aligned: they support single-axis and range selection by world coordinate. Selecting a range on a genuinely oblique grid raises an error that says so ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - `plot_volume(..., slice_mode="pose")` accepts data whose `i` dimension was selected with a scalar index. It raised ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- Acquisition durations stored as NumPy scalars, such as `np.float32`, are no longer ignored: `save_nifti` wrote the median time step as `FrameAcquisitionDuration` and skipped the slice-timing reference conversion, and multi-pose time consolidation warned that the duration was missing ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- `plot_volume` with a world `slice_mode` on oblique data that cannot be resampled (an irregularly spaced voxel axis, or an affine singular along a world axis) raises a `ValueError` that says why, like `plot_napari`, instead of an unrelated `TypeError` or `ZeroDivisionError` ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - `plot_carpet` labels the time axis of a VoxelData array "Time (s)" rather than "Time in-plane (mm)" ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - Saving to NIfTI raises for world units a NIfTI header cannot declare, such as `cm` or `nm`. The file was written without a unit and reloaded as millimeters with unchanged numbers; convert with `.vd.convert_world_units("mm")` first ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - `consolidate_poses` keeps voxels at their world positions when a non-swept voxel dimension was flipped, strided, or cropped. Its labels were renumbered from zero, which shifted or mirrored the consolidated volume ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - `consolidate_poses` keeps the name of its input instead of renaming the result `scan_data` ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - Volumewise registration accepts a slice selected with a scalar index, such as `data.isel(k=0)`, and returns it with the voxel dimension restored. It raised ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - `plot_carpet` keeps every non-zero voxel of an integer label map. Even labels were dropped, and a map holding only even labels raised ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- `atlas.get_meshes(..., sides="left")` and `sides="right"` keep one hemisphere on an atlas resampled onto a grid whose voxel axes are permuted relative to the world axes. Every vertex was kept, duplicated ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- `resample_like` accepts a reference selected from a time series with a scalar index, such as `data.isel(time=0)`: the output keeps the moving data's own time. It raised for a moving time series, and gained the reference's scalar `time` otherwise ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- Axial velocity estimation with a `spatial_kernel` larger than the volume filters with the largest odd kernel that fits each axis, without SciPy warning that the kernel exceeds the volume extent. Even axis sizes got a kernel one voxel too large ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- `create_voxeldata` with a single timestamp and neither `dt` nor `volume_acquisition_duration` raises an error asking for one of them, instead of reporting that the `time` coordinate lacks `volume_acquisition_duration` ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 
 ### 🖼 Napari plugin
 
@@ -62,8 +68,10 @@ Current development version for the next ConfUSIus release.
 - Saving a layer of oblique data from the Data I/O panel keeps the data on its own grid, as **File \> Save Selected Layer** does. The panel saved the resampled copy shown in the viewer ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - Edits painted on a Labels layer opened from a boolean mask, or from a label map with an oblique affine, are saved. They were silently dropped ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - B-spline transform files saved by earlier versions load without their affine initialization, with a warning. Run the registration again to save a current file ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
-
-||||||| 3edfb225
+- The registration panel lists only Image layers as moving and fixed images. Label maps, such as an atlas opened from a file, were offered too; they remain available as masks ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- Closing the QC Plots dock, or the viewer, right after the dock opens no longer raises an error about a deleted object ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- Closing the viewer while the Signal Plot is docked no longer raises errors about deleted Qt objects ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- Signals exported from the signal plot name their first column after the plot's x-axis dimension, such as `component`, instead of always `time` ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 
 ## 0.10.0
 

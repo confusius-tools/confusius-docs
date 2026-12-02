@@ -4609,7 +4609,8 @@ by the <code>.atlas</code> accessor:</p>
    <code>species</code>, <code>orientation</code>) is not required.</li>
 <li><strong>Mesh use</strong> (only when <code>require_mesh_use</code> is set): <code>attrs["world_to_base"]</code> — the
    pull mesh transform get_meshes needs — is present, and at least one structure
-   references a mesh file that exists on disk.</li>
+   references a mesh file. The file need not exist on disk yet: BrainGlobe fetches
+   meshes lazily on first access.</li>
 </ol>
 
 
@@ -4631,7 +4632,8 @@ by the <code>.atlas</code> accessor:</p>
           –
           <div class="doc-md-description">
             <p>Whether to also require the machinery <code>get_meshes</code> needs: the <code>world_to_base</code>
-transform attribute and at least one existing region mesh file.</p>
+transform attribute and at least one structure referencing a region mesh file,
+which need not exist on disk yet.</p>
           </div>
         </li>
     </ul>
@@ -4654,8 +4656,8 @@ transform attribute and at least one existing region mesh file.</p>
             <p>If any required data variable or attribute is missing, if the variables do not
 share dimensions that are a subset of <code>(k, j, i)</code>, if a variable lacks a
 <code>VoxelToWorldIndex</code>, if <code>attrs["structures"]</code> is not a brainglobe
-<code>StructuresDict</code>, or if <code>require_mesh_use</code> is set and <code>world_to_base</code> or usable
-region meshes are absent.</p>
+<code>StructuresDict</code>, or if <code>require_mesh_use</code> is set and <code>world_to_base</code> is absent
+or no structure references a mesh file.</p>
           </div>
         </li>
     </ul>

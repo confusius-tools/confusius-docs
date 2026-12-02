@@ -9353,7 +9353,8 @@ oblique). If any requested row depends on more than one voxel dimension,
 the whole query instead delegates to <code>CoordinateTransformIndex.sel</code>, which
 only supports point-wise <code>nearest</code> queries providing all axes at once.
 Affine terms that are zero up to single-precision noise are ignored when
-deciding which rows are axis-aligned.</p>
+deciding which rows are axis-aligned. Labels sharing a dimension select one
+voxel per label, as with an ordinary Xarray index.</p>
 <p>Geometry dimensions have separate ordinary indexes. Select a scalar on
 every geometry dependency before selecting world coordinates in a separate
 call, for example <code>.isel(view=0).sel(z=..., y=..., x=...)</code>.</p>

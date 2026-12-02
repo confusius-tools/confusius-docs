@@ -314,7 +314,7 @@ Companion to `validate_voxeldata`. Checks that `ds` matches the atlas schema pro
 3. **Grid**: the three variables share identical dimensions, those dimensions are a subset of `(k, j, i)` (a resampled single slice has a singleton `k`), and each variable carries a `VoxelToWorldIndex` deriving its world `z`/`y`/`x` coordinates.
 4. **Data types**: `template` is floating-point; `annotation` and `hemispheres` are integer-valued.
 5. **Attributes**: `attrs["structures"]` is present and is a brainglobe `StructuresDict`. The descriptive metadata the builder adds (`name`, `citation`, `species`, `orientation`) is not required.
-6. **Mesh use** (only when `require_mesh_use` is set): `attrs["world_to_base"]` — the pull mesh transform get\_meshes needs — is present, and at least one structure references a mesh file that exists on disk.
+6. **Mesh use** (only when `require_mesh_use` is set): `attrs["world_to_base"]` — the pull mesh transform get\_meshes needs — is present, and at least one structure references a mesh file. The file need not exist on disk yet: BrainGlobe fetches meshes lazily on first access.
 
 Parameters:
 
@@ -327,7 +327,7 @@ Parameters:
 
   (`bool`, default: `False` ) –
 
-  Whether to also require the machinery `get_meshes` needs: the `world_to_base` transform attribute and at least one existing region mesh file.
+  Whether to also require the machinery `get_meshes` needs: the `world_to_base` transform attribute and at least one structure referencing a region mesh file, which need not exist on disk yet.
 
 Raises:
 
@@ -336,7 +336,7 @@ Raises:
   If `ds` is not an `xarray.Dataset`, or if `template` is not floating-point or `annotation`/`hemispheres` are not integer-valued.
 - `ValueError` –
 
-  If any required data variable or attribute is missing, if the variables do not share dimensions that are a subset of `(k, j, i)`, if a variable lacks a `VoxelToWorldIndex`, if `attrs["structures"]` is not a brainglobe `StructuresDict`, or if `require_mesh_use` is set and `world_to_base` or usable region meshes are absent.
+  If any required data variable or attribute is missing, if the variables do not share dimensions that are a subset of `(k, j, i)`, if a variable lacks a `VoxelToWorldIndex`, if `attrs["structures"]` is not a brainglobe `StructuresDict`, or if `require_mesh_use` is set and `world_to_base` is absent or no structure references a mesh file.
 
 Examples:
 

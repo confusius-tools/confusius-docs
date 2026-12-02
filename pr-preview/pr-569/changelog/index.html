@@ -5328,7 +5328,7 @@
 <p>ConfUSIus now takes its spatial geometry, mask and label extraction, and Zarr
   persistence from the standalone
   <a href="https://github.com/confusius-tools/voxeldata"><code>voxeldata</code></a> package
-  (<code>voxeldata[io]&gt;=0.0.10</code>). Geometry and extraction move from <code>.fusi</code> to the flat
+  (<code>voxeldata[io]&gt;=0.0.11</code>). Geometry and extraction move from <code>.fusi</code> to the flat
   <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;VoxelDataAccessor&lt;/span&gt;" href="../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor"><code>.vd</code></a> accessor, while <code>.fusi</code> keeps <abbr title="Functional Ultrasound Imaging">fUSI</abbr>
   analysis, plotting, and I/O. Replace earlier calls as follows
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>):</p>
@@ -5498,6 +5498,16 @@
 <li><code>plot_volume(..., slice_mode="pose")</code> accepts data whose <code>i</code> dimension was
   selected with a scalar index. It raised
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
+<li>Acquisition durations stored as NumPy scalars, such as <code>np.float32</code>, are no longer
+  ignored: <code>save_nifti</code> wrote the median time step as <code>FrameAcquisitionDuration</code> and
+  skipped the slice-timing reference conversion, and multi-pose time consolidation
+  warned that the duration was missing
+  (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
+<li><code>plot_volume</code> with a world <code>slice_mode</code> on oblique data that cannot be resampled
+  (an irregularly spaced voxel axis, or an affine singular along a world axis) raises
+  a <code>ValueError</code> that says why, like <code>plot_napari</code>, instead of an unrelated
+  <code>TypeError</code> or <code>ZeroDivisionError</code>
+  (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 <li><code>plot_carpet</code> labels the time axis of a VoxelData array "Time (s)" rather than
   "Time in-plane (mm)"
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
@@ -5518,6 +5528,23 @@
 <li><code>plot_carpet</code> keeps every non-zero voxel of an integer label map. Even labels were
   dropped, and a map holding only even labels raised
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
+<li><code>atlas.get_meshes(..., sides="left")</code> and <code>sides="right"</code> keep one hemisphere on an
+  atlas resampled onto a grid whose voxel axes are permuted relative to the world
+  axes. Every vertex was kept, duplicated
+  (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
+<li><code>resample_like</code> accepts a reference selected from a time series with a scalar
+  index, such as <code>data.isel(time=0)</code>: the output keeps the moving data's own time.
+  It raised for a moving time series, and gained the reference's scalar <code>time</code>
+  otherwise
+  (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
+<li>Axial velocity estimation with a <code>spatial_kernel</code> larger than the volume filters
+  with the largest odd kernel that fits each axis, without SciPy warning that the
+  kernel exceeds the volume extent. Even axis sizes got a kernel one voxel too large
+  (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
+<li><code>create_voxeldata</code> with a single timestamp and neither <code>dt</code> nor
+  <code>volume_acquisition_duration</code> raises an error asking for one of them, instead of
+  reporting that the <code>time</code> coordinate lacks <code>volume_acquisition_duration</code>
+  (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 </ul>
 <h3 id="napari-plugin"><img alt="🖼" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f5bc.svg" title=":frame_photo:" /> Napari plugin<a class="headerlink" href="#napari-plugin" title="Permanent link">&para;</a></h3>
 <ul>
@@ -5535,8 +5562,20 @@
 <li>B-spline transform files saved by earlier versions load without their affine
   initialization, with a warning. Run the registration again to save a current file
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
+<li>The registration panel lists only Image layers as moving and fixed images. Label
+  maps, such as an atlas opened from a file, were offered too; they remain available
+  as masks
+  (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
+<li>Closing the <abbr title="Quality Control">QC</abbr> Plots dock, or the viewer, right after the dock opens no longer
+  raises an error about a deleted object
+  (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
+<li>Closing the viewer while the Signal Plot is docked no longer raises errors about
+  deleted Qt objects
+  (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
+<li>Signals exported from the signal plot name their first column after the plot's
+  x-axis dimension, such as <code>component</code>, instead of always <code>time</code>
+  (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 </ul>
-<p>||||||| 3edfb225</p>
 <h2 id="0100">0.10.0<a class="headerlink" href="#0100" title="Permanent link">&para;</a></h2>
 <p>Released 2026-11-27.</p>
 <h3 id="breaking-changes_1"><img alt="💥" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f4a5.svg" title=":boom:" /> Breaking changes<a class="headerlink" href="#breaking-changes_1" title="Permanent link">&para;</a></h3>

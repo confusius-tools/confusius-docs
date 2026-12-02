@@ -811,7 +811,7 @@ Raises:
 
 - `ValueError` –
 
-  If the input is not valid VoxelData, has a `pose` dimension, uses world units that a NIfTI header cannot declare (anything but `"m"`, `"mm"`, or `"um"`), exceeds NIfTI's dimension limit, or requests an invalid affine or transform code.
+  If the input is not valid VoxelData, has a `pose` dimension or any other geometry dimension (one affine per label), uses world units that a NIfTI header cannot declare (anything but `"m"`, `"mm"`, or `"um"`), exceeds NIfTI's dimension limit, or requests an invalid affine or transform code.
 
 Examples:
 
@@ -1467,7 +1467,7 @@ Raises:
 
 - `ValueError` –
 
-  If the array is not valid VoxelData, the output extension is unsupported, or a `pose` dimension is present without a `{chunk}` template. Also raised if the template does not contain exactly one filename placeholder, has no `pose` dimension, or pose labels are not unique non-negative integers.
+  If the array is not valid VoxelData, the output extension is unsupported, or a `pose` dimension is present without a `{chunk}` template. Also raised if the template does not contain exactly one filename placeholder, has no `pose` dimension, or pose labels are not unique non-negative integers, and for any other geometry dimension (one affine per label), since a NIfTI file stores a single affine.
 
 > [!NOTE]
 >
