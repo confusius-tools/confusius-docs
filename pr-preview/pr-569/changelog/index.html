@@ -5328,7 +5328,7 @@
 <p>ConfUSIus now takes its spatial geometry, mask and label extraction, and Zarr
   persistence from the standalone
   <a href="https://github.com/confusius-tools/voxeldata"><code>voxeldata</code></a> package
-  (<code>voxeldata[io]&gt;=0.0.9</code>). Geometry and extraction move from <code>.fusi</code> to the flat
+  (<code>voxeldata[io]&gt;=0.0.10</code>). Geometry and extraction move from <code>.fusi</code> to the flat
   <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;VoxelDataAccessor&lt;/span&gt;" href="../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor"><code>.vd</code></a> accessor, while <code>.fusi</code> keeps <abbr title="Functional Ultrasound Imaging">fUSI</abbr>
   analysis, plotting, and I/O. Replace earlier calls as follows
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>):</p>
@@ -5482,9 +5482,18 @@
 </ul>
 <h3 id="fixes"><img alt="🐛" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f41b.svg" title=":bug:" /> Fixes<a class="headerlink" href="#fixes" title="Permanent link">&para;</a></h3>
 <ul>
+<li><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;apply_statistical_threshold&lt;/span&gt;" href="../api/stats/#confusius.stats.apply_statistical_threshold"><code>apply_statistical_threshold</code></a> leaves
+  voxels excluded by <code>skipzero</code> or <code>skipna</code> out of the multiple-comparison correction,
+  and zeroes sub-threshold voxels of Dask-backed maps
+  (<a href="https://github.com/confusius-tools/confusius/pull/601">#601</a>).</li>
 <li>World-coordinate selection with <code>method="nearest"</code> honours <code>tolerance</code>. On oblique
   grids, scalar labels are accepted and points outside the grid raise instead of
   matching the nearest edge voxel
+  (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
+<li>Arrays whose affine is axis-aligned up to single-precision noise, such as those
+  loaded from a NIfTI qform, are treated as axis-aligned: they support single-axis
+  and range selection by world coordinate. Selecting a range on a genuinely oblique
+  grid raises an error that says so
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 <li><code>plot_volume(..., slice_mode="pose")</code> accepts data whose <code>i</code> dimension was
   selected with a scalar index. It raised
@@ -5527,6 +5536,7 @@
   initialization, with a warning. Run the registration again to save a current file
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 </ul>
+<p>||||||| 3edfb225</p>
 <h2 id="0100">0.10.0<a class="headerlink" href="#0100" title="Permanent link">&para;</a></h2>
 <p>Released 2026-11-27.</p>
 <h3 id="breaking-changes_1"><img alt="💥" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f4a5.svg" title=":boom:" /> Breaking changes<a class="headerlink" href="#breaking-changes_1" title="Permanent link">&para;</a></h3>

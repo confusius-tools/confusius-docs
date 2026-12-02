@@ -1408,7 +1408,7 @@ sel(
 
 Select by world coordinates.
 
-Each *requested* world coordinate is resolved independently per axis (supporting slices and single-axis queries, like an ordinary dimension coordinate) whenever its own affine row depends on exactly one voxel dimension -- true for every row on ordinary axis-aligned geometry, but also true for just one row of an otherwise-oblique affine (e.g. a probe swept along a physically world-aligned axis while the other two stay genuinely oblique). If any requested row depends on more than one voxel dimension, the whole query instead delegates to `CoordinateTransformIndex.sel`, which only supports point-wise `nearest` queries providing all axes at once.
+Each *requested* world coordinate is resolved independently per axis (supporting slices and single-axis queries, like an ordinary dimension coordinate) whenever its own affine row depends on exactly one voxel dimension -- true for every row on ordinary axis-aligned geometry, but also true for just one row of an otherwise-oblique affine (e.g. a probe swept along a physically world-aligned axis while the other two stay genuinely oblique). If any requested row depends on more than one voxel dimension, the whole query instead delegates to `CoordinateTransformIndex.sel`, which only supports point-wise `nearest` queries providing all axes at once. Affine terms that are zero up to single-precision noise are ignored when deciding which rows are axis-aligned.
 
 Geometry dimensions have separate ordinary indexes. Select a scalar on every geometry dependency before selecting world coordinates in a separate call, for example `.isel(view=0).sel(z=..., y=..., x=...)`.
 
@@ -1440,7 +1440,7 @@ Raises:
 
 - `ValueError` –
 
-  If `data` still carries geometry-dependent (stacked) geometry and `labels` selects world coordinates; select all geometry dependencies first.
+  If `data` still carries geometry-dependent (stacked) geometry and `labels` selects world coordinates; select all geometry dependencies first. Also if a range (slice) is requested on a world coordinate that depends on several voxel dimensions.
 - `KeyError` –
 
   If a world coordinate label or point is farther than `tolerance` from every voxel (for nearest lookup, only when a tolerance is given), or falls outside the grid by more than `tolerance`.

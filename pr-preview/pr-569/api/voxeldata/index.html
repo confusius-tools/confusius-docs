@@ -9351,7 +9351,9 @@ true for just one row of an otherwise-oblique affine (e.g. a probe swept
 along a physically world-aligned axis while the other two stay genuinely
 oblique). If any requested row depends on more than one voxel dimension,
 the whole query instead delegates to <code>CoordinateTransformIndex.sel</code>, which
-only supports point-wise <code>nearest</code> queries providing all axes at once.</p>
+only supports point-wise <code>nearest</code> queries providing all axes at once.
+Affine terms that are zero up to single-precision noise are ignored when
+deciding which rows are axis-aligned.</p>
 <p>Geometry dimensions have separate ordinary indexes. Select a scalar on
 every geometry dependency before selecting world coordinates in a separate
 call, for example <code>.isel(view=0).sel(z=..., y=..., x=...)</code>.</p>
@@ -9417,7 +9419,9 @@ outside the grid never match.</p>
             –
           <div class="doc-md-description">
             <p>If <code>data</code> still carries geometry-dependent (stacked) geometry and <code>labels</code>
-selects world coordinates; select all geometry dependencies first.</p>
+selects world coordinates; select all geometry dependencies first. Also
+if a range (slice) is requested on a world coordinate that depends on
+several voxel dimensions.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">

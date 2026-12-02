@@ -6,7 +6,7 @@ Current development version for the next ConfUSIus release.
 
 ### 💥 Breaking changes
 
-- ConfUSIus now takes its spatial geometry, mask and label extraction, and Zarr persistence from the standalone [`voxeldata`](<https://github.com/confusius-tools/voxeldata>) package (`voxeldata[io]>=0.0.9`). Geometry and extraction move from `.fusi` to the flat `.vd` accessor, while `.fusi` keeps fUSI analysis, plotting, and I/O. Replace earlier calls as follows ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)):
+- ConfUSIus now takes its spatial geometry, mask and label extraction, and Zarr persistence from the standalone [`voxeldata`](<https://github.com/confusius-tools/voxeldata>) package (`voxeldata[io]>=0.0.10`). Geometry and extraction move from `.fusi` to the flat `.vd` accessor, while `.fusi` keeps fUSI analysis, plotting, and I/O. Replace earlier calls as follows ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)):
 
   | Before | Now |
   | --- | --- |
@@ -45,7 +45,9 @@ Current development version for the next ConfUSIus release.
 
 ### 🐛 Fixes
 
+- `apply_statistical_threshold` leaves voxels excluded by `skipzero` or `skipna` out of the multiple-comparison correction, and zeroes sub-threshold voxels of Dask-backed maps ([\#601](<https://github.com/confusius-tools/confusius/pull/601>)).
 - World-coordinate selection with `method="nearest"` honours `tolerance`. On oblique grids, scalar labels are accepted and points outside the grid raise instead of matching the nearest edge voxel ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- Arrays whose affine is axis-aligned up to single-precision noise, such as those loaded from a NIfTI qform, are treated as axis-aligned: they support single-axis and range selection by world coordinate. Selecting a range on a genuinely oblique grid raises an error that says so ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - `plot_volume(..., slice_mode="pose")` accepts data whose `i` dimension was selected with a scalar index. It raised ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - `plot_carpet` labels the time axis of a VoxelData array "Time (s)" rather than "Time in-plane (mm)" ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - Saving to NIfTI raises for world units a NIfTI header cannot declare, such as `cm` or `nm`. The file was written without a unit and reloaded as millimeters with unchanged numbers; convert with `.vd.convert_world_units("mm")` first ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
@@ -60,6 +62,8 @@ Current development version for the next ConfUSIus release.
 - Saving a layer of oblique data from the Data I/O panel keeps the data on its own grid, as **File \> Save Selected Layer** does. The panel saved the resampled copy shown in the viewer ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - Edits painted on a Labels layer opened from a boolean mask, or from a label map with an oblique affine, are saved. They were silently dropped ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - B-spline transform files saved by earlier versions load without their affine initialization, with a warning. Run the registration again to save a current file ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+
+||||||| 3edfb225
 
 ## 0.10.0
 
