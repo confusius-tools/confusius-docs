@@ -46,6 +46,7 @@ Current development version for the next ConfUSIus release.
 ### 🐛 Fixes
 
 - World-coordinate selection with `method="nearest"` honours `tolerance`. On oblique grids, scalar labels are accepted and points outside the grid raise instead of matching the nearest edge voxel ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
+- `plot_volume(..., slice_mode="pose")` accepts data whose `i` dimension was selected with a scalar index. It raised ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - `plot_carpet` labels the time axis of a VoxelData array "Time (s)" rather than "Time in-plane (mm)" ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - Saving to NIfTI raises for world units a NIfTI header cannot declare, such as `cm` or `nm`. The file was written without a unit and reloaded as millimeters with unchanged numbers; convert with `.vd.convert_world_units("mm")` first ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
 - `consolidate_poses` keeps voxels at their world positions when a non-swept voxel dimension was flipped, strided, or cropped. Its labels were renumbered from zero, which shifted or mirrored the consolidated volume ([\#569](<https://github.com/confusius-tools/confusius/pull/569>)).
