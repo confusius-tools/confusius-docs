@@ -699,7 +699,7 @@ Parameters:
   - `"sform"` forces the sform to define the in-memory coordinate geometry.
   - `"qform"` forces the qform to define the in-memory coordinate geometry.
 
-  The non-selected valid header affine is still preserved in `data_array.vd.affines` as a world-to-world transform.
+  The non-selected valid header affine is still preserved in `data_array.vd.transforms` as a world-to-world transform.
 - #### **`sidecar`**
 
   (`dict[str, Any]`, default: `None` ) –
@@ -774,14 +774,14 @@ Parameters:
 
   (`str`, default: `None` ) –
 
-  Key in `data_array.vd.affines` to write into the NIfTI qform. When not provided, `"world_to_qform"` is used if present; otherwise qform falls back to the coordinate-defining voxel geometry (`voxel_to_world`) directly.
+  Key in `data_array.vd.transforms` to write into the NIfTI qform. When not provided, `"qform"` is used if present; otherwise qform falls back to the coordinate-defining voxel geometry (`voxel_to_world`) directly.
 
   If the coordinate-defining affine contains shear, qform writing is disabled because the NIfTI qform cannot represent shear. In that case, the geometry is written to sform instead.
 - #### **`sform`**
 
   (`str`, default: `None` ) –
 
-  Key in `data_array.vd.affines` to write into the NIfTI sform. When not provided, `"world_to_sform"` is used if present; otherwise sform also falls back to `voxel_to_world` directly (like qform), unless disabled via `sform_code=0` or `attrs["sform_code"] = 0`.
+  Key in `data_array.vd.transforms` to write into the NIfTI sform. When not provided, `"sform"` is used if present; otherwise sform also falls back to `voxel_to_world` directly (like qform), unless disabled via `sform_code=0` or `attrs["sform_code"] = 0`.
 - #### **`qform_code`**
 
   (`int`, default: `None` ) –
@@ -845,7 +845,7 @@ Supported formats:
 - **SCAN** (`.scan`): loaded via `load_scan`.
 - **EchoFrame DAT** (`.dat`): loaded via `load_echoframe_dat`. If no metadata path is provided, `load_echoframe_dat` looks for `ScanParameters.mat` next to the DAT file.
 - **Iconeus RAW** (`.raw`): loaded via `load_iconeus_raw`. If no metadata path is provided, `load_iconeus_raw` looks for the matching `.hraw` sidecar next to the RAW file.
-- **Zarr** (`.zarr`): opened via VoxelData's `load_array`, which restores spatial geometry and named frames. Must be a store previously written by `save` or VoxelData (identified by `attrs["voxel_to_world"]`); for an arbitrary/foreign Zarr store, use `xarray.open_zarr` directly and build a VoxelData array yourself (e.g. via `create_voxeldata`).
+- **Zarr** (`.zarr`): opened via VoxelData's `load_array`, which restores spatial geometry and space transforms. Must be a store previously written by `save` or VoxelData (identified by `attrs["voxel_to_world"]`); for an arbitrary/foreign Zarr store, use `xarray.open_zarr` directly and build a VoxelData array yourself (e.g. via `create_voxeldata`).
 
 If `attrs["rgb_lookup"]` is present but `attrs["cmap"]`/`attrs["norm"]` are missing (as happens after a save/load round-trip, since matplotlib colormap/norm objects are not JSON-serializable and are dropped on save), the colormap and normalization are rebuilt from the RGB lookup table so atlas-derived masks and annotations keep their canonical colors after reload.
 
@@ -888,7 +888,7 @@ Warns:
 
 - `UserWarning` –
 
-  If a Zarr store keeps named frames in the legacy `attrs["affines"]` format, which is not read: the array is loaded without named frames. Upgrade the store with the migration script linked from the changelog.
+  If a Zarr store keeps space transforms in the legacy `attrs["affines"]` format, which is not read: the array is loaded without space transforms. Upgrade the store with the migration script linked from the changelog.
 
 > [!NOTE]
 >
@@ -1181,7 +1181,7 @@ Parameters:
   - `"sform"` forces the sform to define the in-memory coordinate geometry.
   - `"qform"` forces the qform to define the in-memory coordinate geometry.
 
-  The non-selected valid header affine is still preserved in `data_array.vd.affines` as a world-to-world transform.
+  The non-selected valid header affine is still preserved in `data_array.vd.transforms` as a world-to-world transform.
 
 Returns:
 
@@ -1206,18 +1206,18 @@ Raises:
 >
 > Gzip-compressed `.nii.gz` files do not support true random access. Repeated lazy partial reads, such as per-frame loops, may decompress the file again for each independent Dask computation. If the file fits in memory, use `.compute()` for ordinary eager processing, or `.persist()` before many downstream Dask operations that should stay chunked and parallel. For larger repeated random-access workloads, prefer Zarr or uncompressed `.nii`.
 >
-> World-to-world affines are stored in `da.vd.affines`, a dict keyed by affine name. Each value is a 4×4 affine in ConfUSIus `(z, y, x)` convention that maps **world coordinates** (as stored in `da.coords`) to world-space coordinates. Apply as `da.vd.affines["world_to_sform"] @ np.array([pz, py, px, 1.0])` to get `[wz, wy, wx, 1]`, where `pz`, `py`, `px` come from `da.coords["z"]`, `da.coords["y"]`, `da.coords["x"]` respectively.
+> World-to-world affines are stored in `da.vd.transforms`, a dict keyed by affine name. Each value is a 4×4 affine in ConfUSIus `(z, y, x)` convention that maps **world coordinates** (as stored in `da.coords`) to world-space coordinates. Apply as `da.vd.transforms["sform"] @ np.array([pz, py, px, 1.0])` to get `[wz, wy, wx, 1]`, where `pz`, `py`, `px` come from `da.coords["z"]`, `da.coords["y"]`, `da.coords["x"]` respectively.
 >
 > Unlike the NIfTI affine (which maps voxel *indices* to world space), the `world_to_*` affines are invariant to any slicing or downsampling because they operate on world positions, not grid indices.
 >
 > With `coordinate_affine="auto"`, affine selection follows NIfTI conventions:
 >
-> - If `sform_code > 0`: sform is used as the primary affine; an identity `"world_to_sform"` entry is written. When `qform_code > 0` as well, a `"world_to_qform"` entry is also stored as secondary.
-> - Else, if only `qform_code > 0`: qform is used as the primary affine; only an identity `"world_to_qform"` entry is written.
+> - If `sform_code > 0`: sform is used as the primary affine; an identity `"sform"` entry is written. When `qform_code > 0` as well, a `"qform"` entry is also stored as secondary.
+> - Else, if only `qform_code > 0`: qform is used as the primary affine; only an identity `"qform"` entry is written.
 >
 > The primary form's identity entry is what keeps that form recoverable after `apply` re-anchors the world frame elsewhere: it is re-expressed along with the other entries, so `save_nifti` can still write the original header form.
 >
-> If both codes are zero, a warning is emitted, coordinates are built from `pixdim` only (origin 0, step = voxel size), and `da.vd.affines` stays empty.
+> If both codes are zero, a warning is emitted, coordinates are built from `pixdim` only (origin 0, step = voxel size), and `da.vd.transforms` stays empty.
 >
 > Choosing `coordinate_affine="sform"` or `"qform"` *forces* that header affine: unlike `"auto"`, there is no fallback to the other form or to `pixdim` when the requested affine is not valid -- `load_nifti` raises `ValueError` instead.
 >
@@ -1252,7 +1252,7 @@ SCAN files (`.scan`) come in two on-disk formats. `load_scan` sniffs the format 
 - **v1**: an HDF5 container produced by IcoScan/NeuroScan, holding power Doppler data and spatial/temporal metadata for 2D, 3D, or 3D+t fUSI volumes. The returned DataArray wraps an open `h5py` handle via a Dask array; keep it in scope (or call `.compute()`) before the handle is garbage-collected.
 - **v2**: a flat binary file (variable-length header + little-endian `float64` payload). Each Dask chunk opens its own read-only memory map.
 
-When a `bps_path` is provided, the returned VoxelData array includes a `world_to_brain` affine (see `load_bps`).
+When a `bps_path` is provided, the returned VoxelData array includes a `brain` affine (see `load_bps`).
 
 Parameters:
 
@@ -1265,7 +1265,7 @@ Parameters:
 
   (`str or Path`, default: `None` ) –
 
-  Path to the corresponding BPS file (`.bps`). If provided, a `world_to_brain` affine is added to `da.vd.affines`.
+  Path to the corresponding BPS file (`.bps`). If provided, a `brain` affine is added to `da.vd.transforms`.
 - #### **`chunks`**
 
   (`int or tuple[int, ...] or str or None`, default: `"auto"` ) –
@@ -1306,7 +1306,7 @@ Raises:
 >
 > Both formats use the same world coordinate system: the Iconeus laboratory space, reordered to ConfUSIus `(z, y, x)` conventions (millimeters) and rotated by 90° about the y-axis so that typical coronal recordings have `z` elevation, `y` depth, and `x` lateral. This space is shared across poses and scans, while each pose retains its own voxel-to-world geometry.
 >
-> `da.vd.affines` contains `world_to_lab` (identity) and `world_to_probe` (relative to the first probe pose). These can be applied with `da.vd.apply(...)`. If `bps_path` is provided, `world_to_brain` is also stored, mapping world coordinates to native Iconeus brain coordinates.
+> `da.vd.transforms` contains `lab` (identity) and `probe` (relative to the first probe pose). These can be applied with `da.vd.apply(...)`. If `bps_path` is provided, `brain` is also stored, mapping world coordinates to native Iconeus brain coordinates.
 >
 > Provenance metadata (`iconeus_*`, `software_version`, `device_serial_number`) are preserved in `da.attrs`. Acquisition datetimes use ISO 8601, with SCAN v1 timestamps assumed to be UTC. SCAN v2 additionally exposes acquisition parameters such as probe specifications, transmit frequency, plane-wave angles, and processing settings.
 >
@@ -1444,14 +1444,14 @@ Parameters:
 
   (`str`, default: `None` ) –
 
-  Key in `data_array.vd.affines` to write into the NIfTI qform. When not provided, `"world_to_qform"` is used if present; otherwise qform falls back to the coordinate-defining voxel geometry (`voxel_to_world`) directly.
+  Key in `data_array.vd.transforms` to write into the NIfTI qform. When not provided, `"qform"` is used if present; otherwise qform falls back to the coordinate-defining voxel geometry (`voxel_to_world`) directly.
 
   If the coordinate-defining affine contains shear, qform writing is disabled because the NIfTI qform cannot represent shear. In that case, the geometry is written to sform instead.
 - #### **`sform`**
 
   (`str`, default: `None` ) –
 
-  Key in `data_array.vd.affines` to write into the NIfTI sform. When not provided, `"world_to_sform"` is used if present; otherwise sform also falls back to `voxel_to_world` directly (like qform), unless disabled via `sform_code=0` or `attrs["sform_code"] = 0`.
+  Key in `data_array.vd.transforms` to write into the NIfTI sform. When not provided, `"sform"` is used if present; otherwise sform also falls back to `voxel_to_world` directly (like qform), unless disabled via `sform_code=0` or `attrs["sform_code"] = 0`.
 - #### **`qform_code`**
 
   (`int`, default: `None` ) –
@@ -1489,6 +1489,6 @@ Examples:
 ...     spacing=(0.4, 0.1, 0.1),
 ... )
 >>> cf.io.save_nifti(da, "output.nii.gz")
->>> da = da.vd.set_affine("world_to_template", np.eye(4))
->>> cf.io.save_nifti(da, "output.nii.gz", sform="world_to_template")
+>>> da = da.vd.set_transform("template", np.eye(4))
+>>> cf.io.save_nifti(da, "output.nii.gz", sform="template")
 ```

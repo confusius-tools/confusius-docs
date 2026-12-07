@@ -45,7 +45,7 @@ consolidate_poses(
 
 Merge the `pose` dimension into the swept voxel dimension, ordered by position.
 
-Per-`(pose, sweep_dim)` world positions are read directly from `da`'s own world coordinates, which requires `da`'s primary voxel-to-world geometry to itself be pose-dependent (a `(npose, 4, 4)` affine stack, one affine per pose). This is the case for SCAN data, where lab space (a fixed scanner frame shared by every pose) is the canonical world frame — see `load_scan` — and for `stack_poses` output. If the per-pose affines are identical and the probe positions are instead held by a named frame in `da.vd.affines` (e.g. a stack of NIfTI DataArrays whose `world_to_qform` frames differ across poses), rebase onto that frame first with `.vd.apply`, e.g. `da.vd.apply("world_to_qform")`, before calling this function.
+Per-`(pose, sweep_dim)` world positions are read directly from `da`'s own world coordinates, which requires `da`'s primary voxel-to-world geometry to itself be pose-dependent (a `(npose, 4, 4)` affine stack, one affine per pose). This is the case for SCAN data, where lab space (a fixed scanner frame shared by every pose) is the canonical world space — see `load_scan` — and for `stack_poses` output. If the per-pose affines are identical and the probe positions are instead held by a space transform in `da.vd.transforms` (e.g. a stack of NIfTI DataArrays whose `qform` frames differ across poses), rebase onto that frame first with `.vd.apply`, e.g. `da.vd.apply("qform")`, before calling this function.
 
 The swept voxel dimension is detected from `da`'s own geometry: the per-pose translation's dominant direction (via SVD) is matched against each voxel dimension's world-space direction, and the best-aligned dimension is used. The primary sweep direction is then found via singular value decomposition of all positions along that dimension. Each voxel is projected onto that axis, the positions are checked for regularity, then the data is reindexed in ascending order along the consolidated sweep axis.
 
@@ -195,7 +195,7 @@ Parameters:
 
   (`sequence[DataArray]`) –
 
-  VoxelData arrays to stack, one per pose, in pose order. Each must have no existing `pose` dimension (see the `allow_pose` parameter of validate\_voxeldata). Voxel dimensions, shape, voxel-space (`k`/`j`/`i`) coordinate values, and any non-core dimensions must otherwise agree across poses, exactly as required to merge non-concatenated variables in any `xr.concat` call. All poses must use the same world units and carry the same named frames.
+  VoxelData arrays to stack, one per pose, in pose order. Each must have no existing `pose` dimension (see the `allow_pose` parameter of validate\_voxeldata). Voxel dimensions, shape, voxel-space (`k`/`j`/`i`) coordinate values, and any non-core dimensions must otherwise agree across poses, exactly as required to merge non-concatenated variables in any `xr.concat` call. All poses must use the same world units and carry the same space transforms.
 - #### **`pose`**
 
   (`sequence[hashable]`, default: `None` ) –
@@ -206,13 +206,13 @@ Returns:
 
 - `DataArray` –
 
-  Stacked DataArray with a new `pose` dimension and pose-dependent voxel-to-world geometry (an `(npose, 4, 4)` affine stack, one affine per input). A named frame that is identical across poses stays a shared `(4, 4)` matrix; otherwise it becomes an `(npose, 4, 4)` stack. If a `time` dimension is present and every pose shares identical `time` values, `time` stays an ordinary 1D dimension coordinate. If per-pose `time` values differ (poses acquired sequentially rather than simultaneously), `time` instead becomes a genuine `(time, pose)`-shaped coordinate holding each pose's own real timestamp directly -- there is no single answer for "the" time of a `(pose, k, j, i)` voxel any more than there is a single answer for its `z`/`y`/`x` position, so `time` requires a scalar `pose` selection first, exactly like world coordinates already do. A 2D `time` is not itself an index (xarray dimension coordinates must be 1D), so `.sel(time=...)` is unavailable until a pose is selected; after that, `.set_xindex("time")` promotes the resulting 1D `time` back into a real, selectable index.
+  Stacked DataArray with a new `pose` dimension and pose-dependent voxel-to-world geometry (an `(npose, 4, 4)` affine stack, one affine per input). A space transform that is identical across poses stays a shared `(4, 4)` matrix; otherwise it becomes an `(npose, 4, 4)` stack. If a `time` dimension is present and every pose shares identical `time` values, `time` stays an ordinary 1D dimension coordinate. If per-pose `time` values differ (poses acquired sequentially rather than simultaneously), `time` instead becomes a genuine `(time, pose)`-shaped coordinate holding each pose's own real timestamp directly -- there is no single answer for "the" time of a `(pose, k, j, i)` voxel any more than there is a single answer for its `z`/`y`/`x` position, so `time` requires a scalar `pose` selection first, exactly like world coordinates already do. A 2D `time` is not itself an index (xarray dimension coordinates must be 1D), so `.sel(time=...)` is unavailable until a pose is selected; after that, `.set_xindex("time")` promotes the resulting 1D `time` back into a real, selectable index.
 
 Raises:
 
 - `ValueError` –
 
-  If `poses` is empty, if `pose` does not have one unique, finite label per entry of `poses`, if any pose already has a `pose` dimension, if poses have mismatched `time` lengths, if they use different world units, or if they do not carry the same named frames.
+  If `poses` is empty, if `pose` does not have one unique, finite label per entry of `poses`, if any pose already has a `pose` dimension, if poses have mismatched `time` lengths, if they use different world units, or if they do not carry the same space transforms.
 - `AlignmentError` –
 
   If voxel coordinates or non-core dimensions differ across poses.

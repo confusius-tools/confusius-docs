@@ -61,7 +61,7 @@ Attributes:
     ...
 ```
 
-[Consolidating](<#pose-consolidation>) the four poses would therefore produce a 3D+t recording with **16 elevation slices**. Named world frames are available through `pwd.vd.affines`.
+[Consolidating](<#pose-consolidation>) the four poses would therefore produce a 3D+t recording with **16 elevation slices**. Space transforms are available through `pwd.vd.transforms`.
 
 #### SCAN v2 (binary)
 
@@ -202,7 +202,7 @@ When poses are acquired sequentially and along a single translational axis, they
 >
 > `consolidate_poses` requires a **purely translational** sweep, where the probe is shifted along one axis without rotating. Rotational sweeps (e.g., tomographic acquisitions) are not yet supported and will raise a `ValueError`.
 >
-> Named frames must also agree across merged grids. Identical stacked frames can collapse to one matrix; genuinely varying frames cannot describe one consolidated volume. Apply a common frame or remove the varying frame first.
+> Space transforms must also agree across merged grids. Identical stacked transforms can collapse to one matrix; genuinely varying transforms cannot describe one consolidated volume. Apply a common space or remove the varying transform first.
 
 It does this by:
 

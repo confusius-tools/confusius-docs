@@ -431,7 +431,7 @@ Save the DataArray to file, dispatching by extension.
 Supported formats:
 
 - **NIfTI** (`.nii`, `.nii.gz`): saved via `save_nifti`.
-- **Zarr** (`.zarr`): saved via `save`, which stores the voxel-to-world geometry and named frames in the array attributes.
+- **Zarr** (`.zarr`): saved via `save`, which stores the voxel-to-world geometry and space transforms in the array attributes.
 
 This is a convenience wrapper around `save`.
 
@@ -497,14 +497,14 @@ Parameters:
 
   (`str`, default: `None` ) –
 
-  Key in `data.vd.affines` to write into the NIfTI qform. If not provided, `"world_to_qform"` is used if present; otherwise qform falls back to the coordinate-defining voxel geometry (`voxel_to_world`) directly.
+  Key in `data.vd.transforms` to write into the NIfTI qform. If not provided, `"qform"` is used if present; otherwise qform falls back to the coordinate-defining voxel geometry (`voxel_to_world`) directly.
 
   If the coordinate-defining affine contains shear, qform writing is disabled because the NIfTI qform cannot represent shear. In that case, the geometry is written to sform instead.
 - ##### **`sform`**
 
   (`str`, default: `None` ) –
 
-  Key in `data.vd.affines` to write into the NIfTI sform. If not provided, `"world_to_sform"` is used if present; otherwise sform also falls back to `voxel_to_world` directly (like qform), unless disabled via `sform_code=0` or `attrs["sform_code"] = 0`.
+  Key in `data.vd.transforms` to write into the NIfTI sform. If not provided, `"sform"` is used if present; otherwise sform also falls back to `voxel_to_world` directly (like qform), unless disabled via `sform_code=0` or `attrs["sform_code"] = 0`.
 - ##### **`qform_code`**
 
   (`int`, default: `None` ) –
@@ -2771,7 +2771,7 @@ create_voxeldata(
     direction: ArrayLike | None = None,
     voxel_to_world: ArrayLike | None = None,
     geometry_dims: tuple[str, ...] | None = None,
-    affines: Mapping[str, ArrayLike] | None = None,
+    transforms: Mapping[str, ArrayLike] | None = None,
     units: str = "mm",
     name: str | None = None,
     attrs: dict[str, Any] | None = None,
@@ -2873,11 +2873,11 @@ Parameters:
   (`tuple[str, ...]`, default: `None` ) –
 
   Ordered nonspatial dimensions indexing the affine stack. Its shape must be `(*[sizes[d] for d in geometry_dims], 4, 4)`. A shared affine uses `()`. A `pose` dimension must be one of them: every pose carries its own affine. If not provided, 3D stacks use `("pose",)` when a `pose` dimension is present. Timing dependencies are independent of geometry dependencies.
-- #### **`affines`**
+- #### **`transforms`**
 
   (`mapping[str, ArrayLike]`, default: `None` ) –
 
-  Named world-frame transforms stored on the VoxelData index.
+  Space transforms stored on the VoxelData index, keyed by target space name: each entry maps world space to the space named by its key.
 - #### **`units`**
 
   (`str`, default: `"mm"` ) –

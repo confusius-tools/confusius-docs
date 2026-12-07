@@ -3840,14 +3840,14 @@ operations.</p>
 coordinates, which requires <code>da</code>'s primary voxel-to-world geometry to itself be
 pose-dependent (a <code>(npose, 4, 4)</code> affine stack, one affine per pose).
 This is the case for SCAN data, where lab space (a fixed scanner frame shared by
-every pose) is the canonical world frame — see
+every pose) is the canonical world space — see
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;load_scan&lt;/span&gt;" href="../io/#confusius.io.load_scan"><code>load_scan</code></a> — and for
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;stack_poses&lt;/span&gt;" href="./#confusius.multipose.stack_poses"><code>stack_poses</code></a> output. If the per-pose
-affines are identical and the probe positions are instead held by a named frame
-in <code>da.vd.affines</code> (e.g. a stack of NIfTI DataArrays whose <code>world_to_qform</code>
+affines are identical and the probe positions are instead held by a space transform
+in <code>da.vd.transforms</code> (e.g. a stack of NIfTI DataArrays whose <code>qform</code>
 frames differ across poses), rebase onto that frame first with
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;apply&lt;/span&gt;" href="../voxeldata/#voxeldata.accessors.VoxelDataAccessor.apply"><code>.vd.apply</code></a>, e.g.
-<code>da.vd.apply("world_to_qform")</code>, before calling this function.</p>
+<code>da.vd.apply("qform")</code>, before calling this function.</p>
 <p>The swept voxel dimension is detected from <code>da</code>'s own geometry: the per-pose
 translation's dominant direction (via <abbr title="Singular Value Decomposition">SVD</abbr>) is matched against each voxel
 dimension's world-space direction, and the best-aligned dimension is used. The
@@ -4155,7 +4155,7 @@ must have no existing <code>pose</code> dimension (see the <code>allow_pose</cod
 Voxel dimensions, shape, voxel-space (<code>k</code>/<code>j</code>/<code>i</code>) coordinate values, and any
 non-core dimensions must otherwise agree across poses, exactly as required to
 merge non-concatenated variables in any <code>xr.concat</code> call. All poses must
-use the same world units and carry the same named frames.</p>
+use the same world units and carry the same space transforms.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -4181,7 +4181,7 @@ poses as NIfTI chunks requires non-negative integers.</p>
           <div class="doc-md-description">
             <p>Stacked DataArray with a new <code>pose</code> dimension and pose-dependent
 voxel-to-world geometry (an <code>(npose, 4, 4)</code> affine stack, one affine per
-input). A named frame that is identical across poses stays a shared
+input). A space transform that is identical across poses stays a shared
 <code>(4, 4)</code> matrix; otherwise it becomes an <code>(npose, 4, 4)</code> stack. If a <code>time</code>
 dimension is present and every pose shares identical
 <code>time</code> values, <code>time</code> stays an ordinary 1D dimension coordinate. If per-pose
@@ -4209,7 +4209,7 @@ real, selectable index.</p>
             <p>If <code>poses</code> is empty, if <code>pose</code> does not have one unique, finite label per
 entry of <code>poses</code>, if any pose already has a <code>pose</code> dimension, if poses
 have mismatched <code>time</code> lengths, if they use different world units, or if
-they do not carry the same named frames.</p>
+they do not carry the same space transforms.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">

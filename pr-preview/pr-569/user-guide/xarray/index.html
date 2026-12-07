@@ -976,10 +976,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#reference-frames" class="md-nav__link">
+  <a href="#reference-spaces" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Reference Frames
+        Reference spaces
       </span>
     </span>
   </a>
@@ -3904,10 +3904,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#reference-frames" class="md-nav__link">
+  <a href="#reference-spaces" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Reference Frames
+        Reference spaces
       </span>
     </span>
   </a>
@@ -4519,8 +4519,8 @@ covers geometry, extraction, and reconstruction:</p>
 <td><a href="#reading-geometry">Read the geometry</a> of the voxel grid.</td>
 </tr>
 <tr>
-<td><code>.vd.affines</code>, <code>.vd.set_affine</code>, <code>.vd.remove_affine</code>, <code>.vd.apply</code>, <code>.vd.get_relative_affine</code></td>
-<td>Manage <a href="#reference-frames">named reference frames</a> and switch world space.</td>
+<td><code>.vd.transforms</code>, <code>.vd.set_transform</code>, <code>.vd.remove_transform</code>, <code>.vd.apply</code>, <code>.vd.get_relative_transform</code></td>
+<td>Manage <a href="#reference-spaces">reference spaces</a> and switch world space.</td>
 </tr>
 <tr>
 <td><code>.vd.translate</code>, <code>.vd.rotate</code>, <code>.vd.zoom</code>, <code>.vd.flip</code>, <code>.vd.set_voxel_to_world</code></td>
@@ -4668,31 +4668,31 @@ data; select a pose first for grid-specific results.</p>
 fewer than two timestamps, and never substitutes the acquisition duration. The
 example recording is such a case: its time steps vary between 0.300 and 0.387 s, so
 <code>pwd.vd.dt</code> is <code>None</code>. For a pose-dependent <code>time</code>, select a pose first.</p>
-<h3 id="reference-frames">Reference Frames<a class="headerlink" href="#reference-frames" title="Permanent link">&para;</a></h3>
-<p>Named affines relating the world space to <a href="../voxeldata/#reference-spaces">reference
-spaces</a> are read from <code>.vd.affines</code> and managed with
-<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;set_affine&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.set_affine"><code>set_affine</code></a> and
-<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;remove_affine&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.remove_affine"><code>remove_affine</code></a>.
+<h3 id="reference-spaces">Reference spaces<a class="headerlink" href="#reference-spaces" title="Permanent link">&para;</a></h3>
+<p>Space transforms mapping the world space to <a href="../voxeldata/#reference-spaces">reference
+spaces</a> are read from <code>.vd.transforms</code> and managed with
+<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;set_transform&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.set_transform"><code>set_transform</code></a> and
+<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;remove_transform&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.remove_transform"><code>remove_transform</code></a>.
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;apply&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.apply"><code>apply</code></a> re-expresses the world
-coordinates through an affine—either a <code>(4, 4)</code> array, or the name of a frame stored
-in <code>.vd.affines</code>, which then <a href="../voxeldata/#switching-world-spaces">becomes the world
+coordinates through an affine—either a <code>(4, 4)</code> array, or the name of a space whose transform is stored
+in <code>.vd.transforms</code>, which then <a href="../voxeldata/#switching-world-spaces">becomes the world
 space</a>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nb">list</span><span class="p">(</span><span class="n">pwd</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">affines</span><span class="p">)</span>
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="c1"># [&#39;world_to_qform&#39;]</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nb">list</span><span class="p">(</span><span class="n">pwd</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">transforms</span><span class="p">)</span>
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="c1"># [&#39;qform&#39;]</span>
 </span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="c1"># By name: the &quot;world_to_qform&quot; reference space becomes the world space.</span>
-</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="n">in_qform</span> <span class="o">=</span> <span class="n">pwd</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="s2">&quot;world_to_qform&quot;</span><span class="p">)</span>
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="c1"># By name: the &quot;qform&quot; reference space becomes the world space.</span>
+</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="n">in_qform</span> <span class="o">=</span> <span class="n">pwd</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="s2">&quot;qform&quot;</span><span class="p">)</span>
 </span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>
 </span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="c1"># By array: apply an arbitrary (4, 4) world-space affine directly.</span>
 </span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a><span class="n">shifted</span> <span class="o">=</span> <span class="n">pwd</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">my_affine</span><span class="p">)</span>
 </span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>
-</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a><span class="c1"># Add a frame of your own.</span>
-</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a><span class="n">pwd</span> <span class="o">=</span> <span class="n">pwd</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">set_affine</span><span class="p">(</span><span class="s2">&quot;world_to_lab&quot;</span><span class="p">,</span> <span class="n">world_to_lab</span><span class="p">)</span>
+</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a><span class="c1"># Add a space of your own.</span>
+</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a><span class="n">pwd</span> <span class="o">=</span> <span class="n">pwd</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">set_transform</span><span class="p">(</span><span class="s2">&quot;lab&quot;</span><span class="p">,</span> <span class="n">world_to_lab</span><span class="p">)</span>
 </span></code></pre></div>
-<p>To compute the affine relating two DataArrays' world spaces through a frame they both
-carry (e.g. a shared <code>"world_to_lab"</code> from two poses of the same acquisition), use
-<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;get_relative_affine&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.get_relative_affine"><code>get_relative_affine</code></a>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="n">moving_to_fixed</span> <span class="o">=</span> <span class="n">moving</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">get_relative_affine</span><span class="p">(</span><span class="n">fixed</span><span class="p">,</span> <span class="n">via</span><span class="o">=</span><span class="s2">&quot;world_to_lab&quot;</span><span class="p">)</span>
+<p>To compute the affine relating two DataArrays' world spaces through a space they both
+carry (e.g. a shared <code>"lab"</code> from two poses of the same acquisition), use
+<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;get_relative_transform&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.get_relative_transform"><code>get_relative_transform</code></a>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="n">moving_to_fixed</span> <span class="o">=</span> <span class="n">moving</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">get_relative_transform</span><span class="p">(</span><span class="n">fixed</span><span class="p">,</span> <span class="n">via</span><span class="o">=</span><span class="s2">&quot;lab&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <p>It raises <code>KeyError</code> when either array lacks the frame and <code>ValueError</code> when their
 <a href="../voxeldata/#world-units">world units</a> differ.</p>
@@ -4704,7 +4704,7 @@ carry (e.g. a shared <code>"world_to_lab"</code> from two poses of the same acqu
 </span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="n">flipped</span> <span class="o">=</span> <span class="n">pwd</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">flip</span><span class="p">(</span><span class="s2">&quot;x&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Only geometry changes: samples, voxel labels, and lazy signal data are untouched.
-Named frames are re-expressed in the new world frame. Rotation, zoom, and flip
+Space transforms are re-expressed in the new world space. Rotation, zoom, and flip
 use the center of the box enclosing all grids by default. Pass <code>center="origin"</code>
 for the first sampled voxel (select geometry dimensions first), an explicit
 world <code>(z, y, x)</code> point, or an axis-keyed mapping such as <code>.vd.origin</code> or
@@ -4717,8 +4717,8 @@ example</a> for geometric intuition.</p>
 <p>To replace a DataArray's voxel-to-world geometry outright (e.g. after computing a new
 affine by hand), use
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;set_voxel_to_world&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.set_voxel_to_world"><code>set_voxel_to_world</code></a>. It
-drops the named frames, with a warning, unless they are passed again through
-<code>named_affines</code>:</p>
+drops the space transforms, with a warning, unless they are passed again through
+<code>transforms</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="n">pwd</span> <span class="o">=</span> <span class="n">pwd</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">set_voxel_to_world</span><span class="p">(</span><span class="n">new_voxel_to_world</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="rebasing-voxel-coordinates-to-dense-positions">Rebasing voxel coordinates to dense positions<a class="headerlink" href="#rebasing-voxel-coordinates-to-dense-positions" title="Permanent link">&para;</a></h3>
@@ -4755,7 +4755,7 @@ DataArray's voxel coordinates and affine to match the other's:</p>
 <h3 id="units-and-geometry-labels">Units and geometry labels<a class="headerlink" href="#units-and-geometry-labels" title="Permanent link">&para;</a></h3>
 <p>Arrays in different <a href="../voxeldata/#world-units">world units</a> cannot be combined.
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;convert_world_units&lt;/span&gt;" href="../../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.convert_world_units"><code>convert_world_units</code></a>
-converts one of them, rescaling its affine and named frames:</p>
+converts one of them, rescaling its affine and space transforms:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="n">pwd_um</span> <span class="o">=</span> <span class="n">pwd</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">convert_world_units</span><span class="p">(</span><span class="s2">&quot;um&quot;</span><span class="p">)</span>
 </span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="n">pwd_um</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">spacing</span>
 </span><span id="__span-25-3"><a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="c1"># {&#39;k&#39;: 400.0000059604645, &#39;j&#39;: 48.31999912858009, &#39;i&#39;: 100.00000149011612}</span>

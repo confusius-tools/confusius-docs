@@ -151,7 +151,7 @@ To localize a VoxelData array in physical space, ConfUSIus works with four kinds
 - **Array space**: the dense, zero-based array position along each spatial dimension.
 - **Voxel space**: the `(k, j, i)` coordinate labels attached to the underlying array storage, coinciding with array space only when voxel labels themselves start at `0` and increase by `1`.
 - **World space**: derived from voxel space through the DataArray's voxel-to-world affine transformation(s) and exposed as the coordinates `(z, y, x)`.
-- **Reference spaces**: any coordinate system (atlas, scanner, etc.) linked to the world space through affine transforms stored in `.vd.affines`.
+- **Reference spaces**: any coordinate system (atlas, scanner, etc.) linked to the world space through affine transforms stored in `.vd.transforms`.
 
 For most recordings, one voxel-to-world affine defines one world grid for the whole DataArray. A recording with a `pose` dimension always carries one affine per pose, even when the matrices are identical. Its world coordinates then depend on `pose`: select a pose before [selecting by world coordinate](<#selecting-by-world-coordinate>). Consolidating a spatial sweep requires distinct grid positions along the sweep axis.
 
@@ -172,8 +172,8 @@ flowchart LR
 
     A -->|"integer labels"| V
     V -->|"VoxelToWorldIndex"| P
-    P -->|".vd.affines"| W1
-    P -->|".vd.affines"| W2
+    P -->|".vd.transforms"| W1
+    P -->|".vd.transforms"| W2
     P --> ellipsis
 
     ellipsis@{ shape: text }
@@ -235,7 +235,7 @@ The voxel-to-world affine is a `(4, 4)` homogeneous matrix (or a `(pose, 4, 4)` 
 
 The voxel-to-world affine can be read with `.vd.voxel_to_world`, or replaced outright with `.vd.set_voxel_to_world`.
 
-Scalar spatial selection, such as `data.isel(k=0)`, removes a required voxel dimension. Every `.vd` method that changes geometry, such as `.vd.apply()` or `.vd.set_affine()`, restores it automatically; with `inplace=True` they raise instead. A scalar-selected `pose` is not restored; it selects one probe pose and its geometry.
+Scalar spatial selection, such as `data.isel(k=0)`, removes a required voxel dimension. Every `.vd` method that changes geometry, such as `.vd.apply()` or `.vd.set_transform()`, restores it automatically; with `inplace=True` they raise instead. A scalar-selected `pose` is not restored; it selects one probe pose and its geometry.
 
 That raw mapping is rarely what you want directly, though: most tools that consume world-space geometry think in [array space](<#array-space>), not in whatever labels the `(k, j, i)` coordinates happen to carry after upstream cropping or striding. If you specifically need the affine mapping array space to world space (that packages like NiBabel or the NIfTI format expect) call `reindex_voxels` first: it rebases the voxel space to the array space and updates `voxel_to_world` to match, so the affine you then read off directly maps dense array positions instead of labels.
 
@@ -257,7 +257,7 @@ world = origin + direction @ (spacing * array_position)
 
 World coordinates, voxel spacing, origins, and [reference spaces](<#reference-spaces>) of one array share a single length unit. It is stored on the `VoxelToWorldIndex` and read with `.vd.world_units`; millimeters are the default for fUSI recordings. Units of the signal values and of `time` are separate metadata and are not checked.
 
-Operations that combine arrays compare their world units and raise when they differ: arithmetic and alignment, mask and label extraction, registration, resampling, and `.vd.get_relative_affine`. Convert one array explicitly with `.vd.convert_world_units`, which rescales the affine and the named frames so every voxel stays at the same physical place. `.vd.set_world_units` only relabels the unit and leaves the numbers untouched: use it to correct a wrong label, not to convert.
+Operations that combine arrays compare their world units and raise when they differ: arithmetic and alignment, mask and label extraction, registration, resampling, and `.vd.get_relative_transform`. Convert one array explicitly with `.vd.convert_world_units`, which rescales the affine and the space transforms so every voxel stays at the same physical place. `.vd.set_world_units` only relabels the unit and leaves the numbers untouched: use it to correct a wrong label, not to convert.
 
 ```pycon
 >>> volume = cf.create_voxeldata(
@@ -311,16 +311,16 @@ A few rules apply:
 
 ### Reference Spaces
 
-ConfUSIus stores affine transformations relating the DataArray's current world space to any number of other named spaces on the VoxelData index. Read them through `data.vd.affines` (or `data.vd.affines[name]` for one frame); add or remove them with `data.vd.set_affine(name, matrix)` and `data.vd.remove_affine(name)`. Mutators return a new DataArray unless `inplace=True` is specified. Reference spaces can be an atlas space, a scanner or lab space, another recording's world space, or a space the data has already moved away from (e.g. the raw probe-relative space a recording started in). Reference spaces are expressed in the array's [world units](<#world-units>): a frame has no unit of its own, so supply its translation in those units.
+ConfUSIus stores affine transformations relating the DataArray's current world space to any number of other named spaces on the VoxelData index. Read them through `data.vd.transforms` (or `data.vd.transforms[name]` for one space); add or remove them with `data.vd.set_transform(name, matrix)` and `data.vd.remove_transform(name)`. Mutators return a new DataArray unless `inplace=True` is specified. Reference spaces can be an atlas space, a scanner or lab space, another recording's world space, or a space the data has already moved away from (e.g. the raw probe-relative space a recording started in). Space transforms are expressed in the array's [world units](<#world-units>): a transform has no unit of its own, so supply its translation in those units.
 
-A space counts as a "reference space" rather than *the* world space only because reaching it currently takes an affine. `.vd.apply` can turn any one of them into the world space itself (see [Switching World Spaces](<#switching-world-spaces>)). Each reference space is stored in `.vd.affines` as a homogeneous affine matrix in `(z, y, x)` convention that maps a world-space point to the corresponding point in the reference space. Most are plain `(4, 4)` matrices; for multi-pose data they may also be stacked `(pose, 4, 4)` affines with one entry per pose.
+A space counts as a "reference space" rather than *the* world space only because reaching it currently takes an affine. `.vd.apply` can turn any one of them into the world space itself (see [Switching World Spaces](<#switching-world-spaces>)). Each reference space is stored in `.vd.transforms` as a homogeneous affine matrix in `(z, y, x)` convention that maps a world-space point to the corresponding point in the reference space. Most are plain `(4, 4)` matrices; for multi-pose data they may also be stacked `(pose, 4, 4)` affines with one entry per pose.
 
-Several loaders populate `.vd.affines` automatically:
+Several loaders populate `.vd.transforms` automatically:
 
-- **NIfTI**: The world space is whichever affine (`sform` or `qform`) was selected; its own entry (`"world_to_sform"` or `"world_to_qform"`) is the identity. When the other one is also valid, it is stored under the other key, so the world space can be switched between the two. `save_nifti` can write any named affine in `.vd.affines` back to the header via its `qform=`/`sform=` arguments, defaulting to `"world_to_qform"`/`"world_to_sform"` when not specified.
-- **Iconeus SCAN**: `load_scan` uses the modified Iconeus laboratory space (see [World Space](<#world-space>)) as world space, so its `"world_to_lab"` entry is the identity. A `"world_to_probe"` entry maps world coordinates to the first pose's probe space (`z` elevation, `y` depth, `x` lateral), so the world space can be switched to the probe and back. When `bps_path` is supplied, the `"world_to_brain"` entry maps world coordinates to the Iconeus brain space defined by the BPS file.
+- **NIfTI**: The world space is whichever affine (`sform` or `qform`) was selected; its own entry (`"sform"` or `"qform"`) is the identity. When the other one is also valid, it is stored under the other key, so the world space can be switched between the two. `save_nifti` can write any space transform in `.vd.transforms` back to the header via its `qform=`/`sform=` arguments, defaulting to `"qform"`/`"sform"` when not specified.
+- **Iconeus SCAN**: `load_scan` uses the modified Iconeus laboratory space (see [World Space](<#world-space>)) as world space, so its `"lab"` entry is the identity. A `"probe"` entry maps world coordinates to the first pose's probe space (`z` elevation, `y` depth, `x` lateral), so the world space can be switched to the probe and back. When `bps_path` is supplied, the `"brain"` entry maps world coordinates to the Iconeus brain space defined by the BPS file.
 
-Registration transforms are handled separately from `.vd.affines`. `register_volume` returns the estimated transform explicitly but does not store it in `.vd.affines`.
+Registration transforms are handled separately from `.vd.transforms`. `register_volume` returns the estimated transform explicitly but does not store it in `.vd.transforms`.
 
 > [!NOTE]
 >
@@ -330,39 +330,39 @@ Registration transforms are handled separately from `.vd.affines`. `register_vol
 
 ## Switching World Spaces
 
-To switch a DataArray's world space to one of its reference spaces, apply the affine that relates them: `.vd.apply` takes a `(4, 4)` affine (or a key into `.vd.affines`) and re-expresses the DataArray's world coordinates in that space, which becomes the new world space. For multi-pose data, applying a single affine broadcasts it over every pose, while a stacked affine is applied pose-by-pose.
+To switch a DataArray's world space to one of its reference spaces, apply the affine that relates them: `.vd.apply` takes a `(4, 4)` affine (or a key into `.vd.transforms`) and re-expresses the DataArray's world coordinates in that space, which becomes the new world space. For multi-pose data, applying a single affine broadcasts it over every pose, while a stacked affine is applied pose-by-pose.
 
-Take the `sform`/`qform` example from [Reference Spaces](<#reference-spaces>). A NIfTI file with `sform_code > 0` anchors its world space to the `sform` space, and the relationship to the `qform` space (a 90° rotation in the `(z, y)` plane, here) is carried by the `world_to_qform` named affine in `.vd.affines`:
+Take the `sform`/`qform` example from [Reference Spaces](<#reference-spaces>). A NIfTI file with `sform_code > 0` anchors its world space to the `sform` space, and the relationship to the `qform` space (a 90° rotation in the `(z, y)` plane, here) is carried by the `qform` space transform in `.vd.transforms`:
 
 ```pycon
 >>> da.coords["z"].values.flatten()
 array([-1., -1., -1., -1.,  0.,  0.,  0.,  0.,  1.,  1.,  1.,  1.])
 >>> da.coords["y"].values.flatten()
 array([0.5, 1.5, 2.5, 3.5, 0.5, 1.5, 2.5, 3.5, 0.5, 1.5, 2.5, 3.5])
->>> da.vd.affines["world_to_qform"]
+>>> da.vd.transforms["qform"]
 array([[ 0., -1.,  0.,  0.],
        [ 1.,  0.,  0.,  0.],
        [ 0.,  0.,  1.,  0.],
        [ 0.,  0.,  0.,  1.]])
 ```
 
-Applying `world_to_qform` absorbs the rotation into the DataArray's voxel-to-world affine, and the derived `z`/`y` coordinates change accordingly. The `qform` space becomes the new world space, so `"world_to_qform"` is now the identity. The `sform` entry, identity before, now holds the inverse rotation, so the `sform` space stays recoverable.
+Applying `qform` absorbs the rotation into the DataArray's voxel-to-world affine, and the derived `z`/`y` coordinates change accordingly. The `qform` space becomes the new world space, so `"qform"` is now the identity. The `sform` entry, identity before, now holds the inverse rotation, so the `sform` space stays recoverable.
 
 ```pycon
->>> da_q = da.vd.apply("world_to_qform")
+>>> da_q = da.vd.apply("qform")
 >>> da_q.coords["z"].values.flatten()
 array([-0.5, -1.5, -2.5, -3.5, -0.5, -1.5, -2.5, -3.5, -0.5, -1.5, -2.5,
        -3.5])
 >>> da_q.coords["y"].values.flatten()
 array([-1., -1., -1., -1.,  0.,  0.,  0.,  0.,  1.,  1.,  1.,  1.])
->>> da_q.vd.affines
-{'world_to_sform': array([[ 0.,  1.,  0.,  0.],
+>>> da_q.vd.transforms
+{'sform': array([[ 0.,  1.,  0.,  0.],
        [-1.,  0.,  0.,  0.],
        [ 0.,  0.,  1.,  0.],
-       [ 0.,  0.,  0.,  1.]]), 'world_to_qform': array([[1., 0., 0., 0.],
+       [ 0.,  0.,  0.,  1.]]), 'qform': array([[1., 0., 0., 0.],
        [0., 1., 0., 0.],
        [0., 0., 1., 0.],
        [0., 0., 0., 1.]])}
 ```
 
-See [Geometry with `.vd`](<https://confusius.tools/pr-preview/pr-569/user-guide/xarray/#geometry-with-vd>) in Working with Xarray for the rest of the `.vd` geometry API (`set_voxel_to_world`, `get_relative_affine`, `translate`, `rotate`, `zoom`, `flip`, and voxel reindexing).
+See [Geometry with `.vd`](<https://confusius.tools/pr-preview/pr-569/user-guide/xarray/#geometry-with-vd>) in Working with Xarray for the rest of the `.vd` geometry API (`set_voxel_to_world`, `get_relative_transform`, `translate`, `rotate`, `zoom`, `flip`, and voxel reindexing).

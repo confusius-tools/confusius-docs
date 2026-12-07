@@ -83,7 +83,7 @@ Attributes:
 
 - **`scores_`** (`(k, j, i) xarray.DataArray`) –
 
-  Mean cross-validation score at each `process_mask` center, in the spatial geometry of `process_mask`. Voxels outside `process_mask` are `numpy.nan`. The input's attributes and named frames are carried over, so the map stays in the same world space. `long_name` is set to `"Searchlight CV score"` and `units` to the metric implied by `scoring`: the scorer string when one is given, otherwise `"accuracy"` for a classifier or `"R²"` for a regressor. A callable scorer leaves `units` unset.
+  Mean cross-validation score at each `process_mask` center, in the spatial geometry of `process_mask`. Voxels outside `process_mask` are `numpy.nan`. The input's attributes and space transforms are carried over, so the map stays in the same world space. `long_name` is set to `"Searchlight CV score"` and `units` to the metric implied by `scoring`: the scorer string when one is given, otherwise `"accuracy"` for a classifier or `"R²"` for a regressor. A callable scorer leaves `units` unset.
 
 Warns:
 

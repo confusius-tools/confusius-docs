@@ -12,7 +12,7 @@ volume = signals.vd.unmask(mask)
 - A label map reduces all its dimensions, so a `(pose, k, j, i)` map pools each region across poses. A `mask` dimension stacks layers instead: layers may overlap, and their ids may be negative or repeated.
 - A mask or label map without a geometry dimension of the data, such as `pose`, is shared across it, which requires identical grids. When grids differ, select one geometry first or pass a map that spans the dimension.
 - `extract_with_mask(..., join="inner")` keeps the labels that data and mask share; by default their labels must be equal.
-- `unmask` reconstructs eagerly and positionally, keeping the mask's voxel labels, units, geometry, and named frames.
+- `unmask` reconstructs eagerly and positionally, keeping the mask's voxel labels, units, geometry, and space transforms.
 - With flox, `median` may need explicit spatial rechunking.
 
 These functions keep timing metadata as it is: they neither add acquisition defaults nor validate fUSI timing. Use `validate_mask`, `validate_labels`, and `canonicalize_voxeldata` when those checks are needed.
@@ -146,7 +146,7 @@ Parameters:
 
   (`DataArray`) –
 
-  Boolean or binary numeric VoxelData mask. Supplies native voxel labels, any extra feature axes, units, geometry dependencies, and named frames.
+  Boolean or binary numeric VoxelData mask. Supplies native voxel labels, any extra feature axes, units, geometry dependencies, and space transforms.
 - ### **`new_dims`**
 
   (`list[str]`, default: `None` ) –
@@ -172,7 +172,7 @@ Returns:
 
 - `DataArray` –
 
-  Samples restored into the mask's complete grid, including extra feature axes. Geometry dependencies and named frames are supplied by the mask.
+  Samples restored into the mask's complete grid, including extra feature axes. Geometry dependencies and space transforms are supplied by the mask.
 
 Raises:
 

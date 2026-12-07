@@ -275,7 +275,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x75f9a04643e0>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x7a23d0b6c640>
     ```
 - [ ] Attributes: (26)
 
@@ -455,12 +455,12 @@ _ = fig.suptitle("Template (red) / recording (cyan)")
 
 ## Resample the Allen atlas onto the recording's native grid
 
-The template is not itself expressed in Allen space, but it carries the affine transform to get there in `template.vd.affines["world_to_sform"]`. Composing it with the inverse of the estimated registration affine gives a single transform from the recording's native coordinates directly to Allen atlas coordinates.
+The template is not itself expressed in Allen space, but it carries the affine transform to get there in `template.vd.transforms["sform"]`. Composing it with the inverse of the estimated registration affine gives a single transform from the recording's native coordinates directly to Allen atlas coordinates.
 
 `resample_like` then brings the atlas's template volume, annotations, and hemisphere map onto the recording's grid in one call.
 
 ```python
-world_to_sform = template.vd.affines["world_to_sform"]
+world_to_sform = template.vd.transforms["sform"]
 subject_to_atlas = world_to_sform @ np.linalg.inv(affine)
 
 atlas = cf.datasets.fetch_brainglobe_atlas("allen_mouse_100um", check_latest=False)
@@ -486,7 +486,7 @@ _ = plotter.add_contours(resampled_atlas.annotation)
 
 ---
 
-**Total running time:** 90.0 s
+**Total running time:** 91.0 s
 
 [Launch in Binder](<https://mybinder.org/v2/gh/confusius-tools/confusius/feat/voxeldata-integration?urlpath=lab/tree/docs/examples/04_registration/03_register_to_allen_fusi_template.py>) [Download .py](<https://confusius.tools/pr-preview/pr-569/examples/_built/registration/register_to_allen_fusi_template.py>) [Download .ipynb](<https://confusius.tools/pr-preview/pr-569/examples/_built/registration/register_to_allen_fusi_template.ipynb>)
 

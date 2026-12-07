@@ -30,6 +30,6 @@
 > - `invert_displacement_field`: Invert a dense displacement field.
 > - `sample_displacement_field` / `sample_displacement_field_like`: Sample a registration transform as a displacement field on an explicit grid, or on the grid of a reference.
 >
-> Moving, fixed, and transform arrays must use the same [world units](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/#world-units>): convert one with `.vd.convert_world_units()` first. B-spline transforms keep their affine initialization in `.vd.affines["bspline_initialization"]`.
+> Moving, fixed, and transform arrays must use the same [world units](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/#world-units>): convert one with `.vd.convert_world_units()` first. B-spline transforms keep their affine initialization in `.vd.transforms["bspline_initialization"]`.
 >
 > Please refer to the [API Reference](<https://confusius.tools/pr-preview/pr-569/api/registration/index.md>) for more information.

@@ -119,9 +119,9 @@ This dataset is stored with a spatial convention that differs from the [spatial 
 >
 >     1. Relabel "k" and "j" so native voxel dim `k` carries elevation and `j` carries
 >        depth.
->     2. Apply the `world_to_qform` frame to have metric world coordinates.
+>     2. Apply the `qform` frame to have metric world coordinates.
 >     3. Cyclically permute "z", "y", "x" in world space so elevation lands on `z`,
->        depth on `y`, and lateral on `x` (`world_to_qform` leaves them on `x`,
+>        depth on `y`, and lateral on `x` (`qform` leaves them on `x`,
 >        `z`, and `y` respectively).
 >     4. Flip "x" to restore a proper (non-reflective) direction matrix.
 >     5. Flip "y" to have a depth direction "away" from the transducer, and flip "z"
@@ -154,19 +154,19 @@ This dataset is stored with a spatial convention that differs from the [spatial 
 >         dims=relabeled_dims,
 >         time=da.time,
 >         voxel_to_world=swapped_voxel_to_world,
->         # Relabeling voxel axes preserves the world frame and its named transforms.
->         affines=da.vd.affines,
+>         # Relabeling voxel axes preserves the world space and its named transforms.
+>         transforms=da.vd.transforms,
 >         units=da.vd.world_units,
 >         attrs=da.attrs,
 >         name=str(da.name) if da.name is not None else None,
 >     )
 >
->     # 2. Apply the `world_to_qform` frame to have metric world coordinates. It is
+>     # 2. Apply the `qform` frame to have metric world coordinates. It is
 >     #    applied in full (rotation included), since it settles which world axis
 >     #    (z/y/x) each voxel axis ends up mapping to.
->     da = da.vd.apply("world_to_qform")
+>     da = da.vd.apply("qform")
 >
->     # 3. `world_to_qform` (checked empirically) lands elevation on world "x",
+>     # 3. `qform` (checked empirically) lands elevation on world "x",
 >     #    depth on world "z", and lateral on world "y" -- a 3-cycle, not a pairwise
 >     #    swap. Permute rows so elevation->z, depth->y, lateral->x, matching
 >     #    ConfUSIus's convention.
@@ -190,7 +190,7 @@ This dataset is stored with a spatial convention that differs from the [spatial 
 >
 >     # 6. Convert the world units from meters to millimeters. Unlike
 >     #    `.vd.set_world_units`, which only relabels the unit, this rescales the
->     #    affine and the named frames.
+>     #    affine and the space transforms.
 >     return da.vd.convert_world_units("mm")
 > ```
 
@@ -210,7 +210,7 @@ average_fusi = xr.concat([fusi.mean("time") for fusi in fusi_list], dim="extra")
 
 To interpret the activation map anatomically (and to define the masks the analysis needs) we register the averaged recording to the Pepe, Mariani et al. 2026 mouse fUSI template, which is itself registered to the Allen Mouse Brain atlas. This gives us a common space in which we can draw region boundaries and pull out anatomically defined masks.
 
-`fetch_brainglobe_atlas` gives us the Allen atlas as an `xarray.Dataset`, holding the `template`, `annotation` and `hemispheres` volumes on a common grid plus an `.atlas` accessor for structure queries. The template carries its scanner-to-Allen transform in `world_to_sform`. Composing its inverse with the estimated registration transform maps atlas coordinates back to the recording's world space.
+`fetch_brainglobe_atlas` gives us the Allen atlas as an `xarray.Dataset`, holding the `template`, `annotation` and `hemispheres` volumes on a common grid plus an `.atlas` accessor for structure queries. The template carries its scanner-to-Allen transform in `sform`. Composing its inverse with the estimated registration transform maps atlas coordinates back to the recording's world space.
 
 The registration itself gives us the transform between template and average fUSI image. We initialize the registration from a coarse manual alignment (`napari_transform`) that we previously obtained using [napari's manual transform tool](<https://napari.org/stable/howtos/layers/image.html#buttons>). The call returns the resampled moving image, the estimated transform, and a diagnostics object; here we only keep the transform.
 
@@ -243,7 +243,7 @@ The estimated transform maps template scanner coordinates back onto the recordin
 ```python
 atlas = cf.datasets.fetch_brainglobe_atlas("allen_mouse_100um")
 atlas_to_fusi_transform = template_to_fusi_transform @ np.linalg.inv(
-    template_pepe_mariani.vd.affines["world_to_sform"]
+    template_pepe_mariani.vd.transforms["sform"]
 )
 
 resampled_average_in_atlas = cf.registration.resample_like(
@@ -308,7 +308,7 @@ glm.fit(resampled_fusi_list, events=events, confounds=confounds)
 ```
 
 ```
-FirstLevelModel(hrf_model=functools.partial(<function claron2021_hrf at 0x7253b11bbab0>, beta=6.7),
+FirstLevelModel(hrf_model=functools.partial(<function claron2021_hrf at 0x7c89ec624f60>, beta=6.7),
                 show_progress=True, smoothing_fwhm=0.3)
 ```
 
@@ -323,7 +323,7 @@ iFitted
 
 |  |  |  |
 | --- | --- | --- |
-|  | hrf\_model | functools.par...b0\>, beta=6.7) |
+|  | hrf\_model | functools.par...60\>, beta=6.7) |
 |  | smoothing\_fwhm | 0.3 |
 |  | show\_progress | True |
 |  | drift\_model | 'cosine' |
@@ -342,7 +342,7 @@ iFitted
 | Name | Type | Value |
 | --- | --- | --- |
 | design\_matrices\_ | list | \[ acti...00 1.0 , acti...00 1.0 , acti...00 1.0 , acti...00 1.0 , ...\] |
-| results\_ | list | \[\<confusius.gl...x725330361450\>, \<confusius.gl...x72533c1fbce0\>, \<confusius.gl...x7253303b8290\>, \<confusius.gl...x725318f3d590\>, ...\] |
+| results\_ | list | \[\<confusius.gl...x7c8988721810\>, \<confusius.gl...x7c89e8776fd0\>, \<confusius.gl...x7c8988578290\>, \<confusius.gl...x7c89883e1ae0\>, ...\] |
 
 ## Inspect the design matrix
 
@@ -454,7 +454,7 @@ _ = plotter.add_contours(
 
 ---
 
-**Total running time:** 114.6 s
+**Total running time:** 112.0 s
 
 [Launch in Binder](<https://mybinder.org/v2/gh/confusius-tools/confusius/feat/voxeldata-integration?urlpath=lab/tree/docs/examples/07_glm/01_first_level.py>) [Download .py](<https://confusius.tools/pr-preview/pr-569/examples/_built/glm/first_level.py>) [Download .ipynb](<https://confusius.tools/pr-preview/pr-569/examples/_built/glm/first_level.ipynb>)
 

@@ -17,9 +17,9 @@ Every loader in this guide returns **VoxelData arrays**: DataArrays with `(k, j,
 
 ### Loading and Saving with Geometry
 
-The voxel-to-world affine of a VoxelData array, its world units, and its named reference frames live in that index, not in stored coordinate arrays. `confusius.load` and `confusius.save` read and write them for NIfTI and Zarr. Xarray's own readers and writers do not:
+The voxel-to-world affine of a VoxelData array, its world units, and its named reference spaces live in that index, not in stored coordinate arrays. `confusius.load` and `confusius.save` read and write them for NIfTI and Zarr. Xarray's own readers and writers do not:
 
-- `DataArray.to_zarr` and `DataArray.to_netcdf` write dense `z`, `y`, and `x` arrays and lose the affine, units, and named frames. `confusius.load` rejects such stores.
+- `DataArray.to_zarr` and `DataArray.to_netcdf` write dense `z`, `y`, and `x` arrays and lose the affine, units, and space transforms. `confusius.load` rejects such stores.
 - `xarray.open_zarr` opens a store written by `confusius.save` as plain arrays without world coordinates.
 
 For NetCDF files, or Datasets holding several variables, use `voxeldata.save`, `voxeldata.load_array`, and `voxeldata.load_dataset` from the [`voxeldata`](<https://github.com/confusius-tools/voxeldata>) package, which store the same geometry metadata.
@@ -144,7 +144,7 @@ Attributes:
 > python migrate_voxeldata_zarr.py store.zarr
 > ```
 >
-> Without it, atlases and multi-pose recordings fail to load, and other recordings load without their named frames.
+> Without it, atlases and multi-pose recordings fail to load, and other recordings load without their space transforms.
 
 ### Loading EchoFrame DAT Files
 
@@ -235,7 +235,7 @@ Both formats are loaded lazily as [VoxelData](<https://confusius.tools/pr-previe
 >
 > Alternatively, use `n_jobs=1` for serial processing. This limitation does not apply to SCAN v2.
 
-World coordinates `(z, y, x)` are expressed in millimeters in the Iconeus laboratory space, rotated by 90° about the axial axis. For typical coronal acquisitions, this gives `z` elevation, `y` depth, and `x` lateral. `.vd.affines` contains `world_to_lab` (identity) and `world_to_probe` (the transformation to the first pose's probe space).
+World coordinates `(z, y, x)` are expressed in millimeters in the Iconeus laboratory space, rotated by 90° about the axial axis. For typical coronal acquisitions, this gives `z` elevation, `y` depth, and `x` lateral. `.vd.transforms` contains `lab` (identity) and `probe` (the transformation to the first pose's probe space).
 
 > [!NOTE]
 >
@@ -283,7 +283,7 @@ for pose in anat.pose:
 
 Iconeus' BPS files are HDF5 containers produced by Iconeus' Brain Positioning System. They contain an affine matrix that maps Iconeus "brain space" coordinates `(x_brain, y_brain, z_brain, 1)` to Iconeus laboratory space coordinates `(x_lab, y_lab, z_lab, 1)` in meters. ConfUSIus transforms the laboratory space by reordering it to `(z_lab, y_lab, x_lab)` (in millimeters), and rotating it by 90 degrees about the axial axis (see [Why the 90° rotation?](<#scan-files>)).
 
-The affine matrix in the BPS file can be loaded with `confusius.io.load_bps`. It is generally a good idea to store it on the VoxelData index, accessible through `data.vd.affines`:
+The affine matrix in the BPS file can be loaded with `confusius.io.load_bps`. It is generally a good idea to store it on the VoxelData index, accessible through `data.vd.transforms`:
 
 ```python
 import confusius as cf
@@ -292,7 +292,7 @@ import numpy as np
 da = cf.load("sub-01_task-awake_pwd.source.scan")
 
 brain_to_world = cf.io.load_bps("sub-01_task-awake_pwd.bps")
-da = da.vd.set_affine("world_to_brain", np.linalg.inv(brain_to_world))
+da = da.vd.set_transform("brain", np.linalg.inv(brain_to_world))
 ```
 
 Passing the BPS file path using the `bps_path` argument when loading a SCAN file offers a convenient shortcut:
@@ -352,7 +352,7 @@ Attributes: (12/24)
     transmit_voltage:                    25.0
 ```
 
-World coordinates come from the header's `sform` when it is valid, and from its `qform` otherwise; pass `coordinate_affine="qform"` or `"sform"` to choose. The other valid header affine is kept as a named frame, `world_to_qform` or `world_to_sform`, in `.vd.affines`. See [World Space](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/#world-space>) for details.
+World coordinates come from the header's `sform` when it is valid, and from its `qform` otherwise; pass `coordinate_affine="qform"` or `"sform"` to choose. The other valid header affine is kept as a space transform, `qform` or `sform`, in `.vd.transforms`. See [World Space](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/#world-space>) for details.
 
 To load multiple probe poses that were split into multiple NIfTI files using the fUSI-BIDS `chunk` entity, put `{chunk}` in the filename:
 
@@ -559,7 +559,7 @@ data_array.fusi.save("output.nii.gz")
 data_array.fusi.save("output.zarr")
 ```
 
-Both formats keep the voxel-to-world geometry, the world units, and the named frames of `.vd.affines`. Arrays without VoxelData geometry are rejected: build them with `create_voxeldata` first.
+Both formats keep the voxel-to-world geometry, the world units, and the space transforms of `.vd.transforms`. Arrays without VoxelData geometry are rejected: build them with `create_voxeldata` first.
 
 ### Saving to NIfTI
 
@@ -570,7 +570,7 @@ A NIfTI header holds a single voxel-to-world geometry, in meters, millimeters, o
 - Save multi-pose data with a `{chunk}` filename to write one file per pose (see [Loading NIfTI Files](<#loading-nifti-files>)), or consolidate the poses first.
 - Convert other world units with `.vd.convert_world_units("mm")` before saving (see [World units](<https://confusius.tools/pr-preview/pr-569/user-guide/voxeldata/#world-units>)).
 
-If `data_array.vd.affines` contains named world-to-reference affines, you can choose which ones are written into the NIfTI header:
+If `data_array.vd.transforms` contains named world-to-reference affines, you can choose which ones are written into the NIfTI header:
 
 ```python
 import confusius as cf
@@ -578,18 +578,18 @@ import confusius as cf
 cf.save(
     data_array,
     "output.nii.gz",
-    qform="world_to_scanner",
-    sform="world_to_template",
+    qform="scanner",
+    sform="template",
 )
 ```
 
-When `qform` and/or `sform` are omitted, `save` first looks for `"world_to_qform"` and `"world_to_sform"` in `.vd.affines`. If those keys are not present, the NIfTI header falls back to the DataArray's coordinate-defining `voxel_to_world` geometry. Any named affine from `.vd.affines` that is actually written into the NIfTI `qform` or `sform` header is omitted from the `ConfUSIusAffines` JSON sidecar field so it is not stored twice.
+When `qform` and/or `sform` are omitted, `save` first looks for `"qform"` and `"sform"` in `.vd.transforms`. If those keys are not present, the NIfTI header falls back to the DataArray's coordinate-defining `voxel_to_world` geometry. Any space transform from `.vd.transforms` that is actually written into the NIfTI `qform` or `sform` header is omitted from the `ConfUSIusAffines` JSON sidecar field so it is not stored twice.
 
-After reloading, the header affines come back as `world_to_qform` and `world_to_sform`, whatever the frames were called when saving, and world coordinates follow the `sform`. The other named frames keep their names.
+After reloading, the header affines come back as `qform` and `sform`, whatever the spaces were called when saving, and world coordinates follow the `sform`. The other space transforms keep their names.
 
 ### Saving to Zarr
 
-A Zarr store keeps the geometry as attributes of the array (`voxel_to_world`, `voxel_to_world_units`, `voxel_to_world_geometry_dims`, and `voxel_to_world_named_affines`), not as dense world coordinate arrays. A few rules follow from this:
+A Zarr store keeps the geometry as attributes of the array (`voxel_to_world`, `voxel_to_world_units`, `voxel_to_world_geometry_dims`, and `voxel_to_world_named_transforms`), not as dense world coordinate arrays. A few rules follow from this:
 
 - **Whole arrays only.** Appending or writing a region (`append_dim`, `region`, or `mode="a"`) raises, since it could leave the geometry inconsistent with the data.
 - **Overwriting is explicit.** Saving onto an existing store raises unless you pass `mode="w"`.

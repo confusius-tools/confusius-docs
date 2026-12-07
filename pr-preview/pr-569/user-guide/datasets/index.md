@@ -364,7 +364,7 @@ atlas = fetch_brainglobe_atlas("allen_mouse_50um")
 
 A mouse fUSI template derived from Pepe, Mariani et al. (2026)[^/pr-preview/pr-569/user-guide/datasets/#pepe_mariani2026] and distributed as a NIfTI with its JSON sidecar in the [S3 collection](<https://confusius-datasets.s3.amazonaws.com/index.html#templates/pepe-mariani-2026-template/>). Total size: **\~5.5 MB**.
 
-Use `fetch_template_pepe_mariani_2026` to download and load the template directly. Its native voxel grid and scanner-space `qform` are retained for registration. The `sform` encodes the full Allen atlas alignment, including shear. Use `world_to_sform` to resample the atlas onto the template's native grid:
+Use `fetch_template_pepe_mariani_2026` to download and load the template directly. Its native voxel grid and scanner-space `qform` are retained for registration. The `sform` encodes the full Allen atlas alignment, including shear. Use `sform` to resample the atlas onto the template's native grid:
 
 ```python
 from confusius.datasets import fetch_brainglobe_atlas, fetch_template_pepe_mariani_2026
@@ -373,7 +373,7 @@ template = fetch_template_pepe_mariani_2026()
 atlas = fetch_brainglobe_atlas("allen_mouse_100um")
 resampled_atlas = atlas.atlas.resample_like(
     template,
-    template.vd.affines["world_to_sform"],
+    template.vd.transforms["sform"],
 )
 ```
 

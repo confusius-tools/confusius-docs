@@ -60,7 +60,7 @@ system. Cell Reports, 45(1). https://doi.org/10.1016/j.celrep.2025.116791
 ```
 
 ```text
-/tmp/ipykernel_7241/2528182235.py:31: UserWarning: fUSI-BIDS validation warning:   - DelayAfterTrigger: Input should be greater than or equal to 0
+/tmp/ipykernel_7613/2528182235.py:31: UserWarning: fUSI-BIDS validation warning:   - DelayAfterTrigger: Input should be greater than or equal to 0
   stat = cf.load(stat_path).sel(time=2, method="nearest")
 ```
 
@@ -71,7 +71,7 @@ nilearn reads the world coordinates of an image from `img.affine`. NiBabel [sets
 In this file, the `qform` points to the probe space. In that space, the imaging plane is aligned with the `x` and `y` axes, which makes the cluster coordinates easy to read. Thus we move the world coordinates to that space with `vd.apply`. Then we set `sform_code` to 0, and `convert_to_nifti` writes only the `qform`.
 
 ```python
-stat = stat.vd.apply("world_to_qform")
+stat = stat.vd.apply("qform")
 stat.attrs["sform_code"] = 0
 
 img, metadata = stat.fusi.to_nifti()
@@ -274,7 +274,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x7fb1dc016060>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x7cdf0ab122c0>
     ```
 - [ ] Attributes: (1)
 
@@ -315,7 +315,7 @@ _ = ax.legend()
 
 ---
 
-**Total running time:** 5.0 s
+**Total running time:** 5.5 s
 
 [Launch in Binder](<https://mybinder.org/v2/gh/confusius-tools/confusius/feat/voxeldata-integration?urlpath=lab/tree/docs/examples/02_interoperability/01_nilearn.py>) [Download .py](<https://confusius.tools/pr-preview/pr-569/examples/_built/interoperability/nilearn.py>) [Download .ipynb](<https://confusius.tools/pr-preview/pr-569/examples/_built/interoperability/nilearn.ipynb>)
 

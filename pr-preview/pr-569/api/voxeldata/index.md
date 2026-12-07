@@ -45,24 +45,24 @@ Methods:
 - **`flip`** –
 
   Reflect world geometry without reversing the voxel array.
-- **`get_relative_affine`** –
+- **`get_relative_transform`** –
 
-  Return the affine mapping this world frame into `other`'s.
+  Return the transform mapping this world space into `other`'s.
 - **`reindex_voxels`** –
 
   Rebase voxel coordinates to dense positions.
 - **`reindex_voxels_like`** –
 
   Rebase voxel coordinates onto `reference`'s voxel labels.
-- **`remove_affine`** –
+- **`remove_transform`** –
 
-  Remove a named affine frame from the index.
+  Remove the transform to the space called `name`.
 - **`rotate`** –
 
   Rotate world geometry without resampling.
-- **`set_affine`** –
+- **`set_transform`** –
 
-  Store a named affine frame on the index.
+  Store the transform from world space to the space called `name`.
 - **`set_voxel_to_world`** –
 
   Attach a new voxel-to-world affine.
@@ -84,9 +84,6 @@ Methods:
 
 Attributes:
 
-- **`affines`** (`dict[str, ndarray]`) –
-
-  Named affine frames stored on the index.
 - **`bounding_box`** (`dict[str, tuple[float, float]]`) –
 
   World-space bounding box enclosing every voxel across all grids.
@@ -114,26 +111,15 @@ Attributes:
 - **`spacing`** (`dict[str, float | None]`) –
 
   Physical sample spacing along native voxel axes only.
+- **`transforms`** (`dict[str, ndarray]`) –
+
+  Space transforms stored on the index, keyed by target space name.
 - **`voxel_to_world`** (`ndarray`) –
 
   Voxel-to-world affine.
 - **`world_units`** (`str`) –
 
   Physical unit of the world coordinates.
-
-### affines
-
-```python
-affines: dict[str, ndarray]
-```
-
-Named affine frames stored on the index.
-
-Returns:
-
-- `dict[str, ndarray]` –
-
-  Copy of the named frames mapping the current world frame to each named frame, both expressed in `world_units`. Use `set_affine` and `remove_affine` to update the index; changing the returned dictionary or its matrices has no effect on it.
 
 ### bounding\_box
 
@@ -285,6 +271,22 @@ Raises:
 
   If geometry is missing or spatial scalings differ across geometries.
 
+### transforms
+
+```python
+transforms: dict[str, ndarray]
+```
+
+Space transforms stored on the index, keyed by target space name.
+
+Each entry maps world space to the space named by its key: `"brain"` maps world coordinates to brain space. Keys therefore carry no `world_to_` prefix. Transforms are affine for now.
+
+Returns:
+
+- `dict[str, ndarray]` –
+
+  Copy of the transforms: shared `(4, 4)` matrices or stacks in `geometry_dims` order, with both sides expressed in `world_units`. Use `set_transform` and `remove_transform` to update the index; changing the returned dictionary or its matrices has no effect on it.
+
 ### voxel\_to\_world
 
 ```python
@@ -332,12 +334,12 @@ Parameters:
 
   (`(4, 4) numpy.ndarray or str`) –
 
-  World-space affine, or the name of a stored frame. Applying a named frame makes it the identity and re-expresses every other frame.
+  World-space affine, or the target space name of a stored transform. Applying a stored transform makes its space the world space: that transform becomes the identity and every other one is re-expressed.
 - #### **`geometry_dims`**
 
   (`tuple[str, ...]`, default: `None` ) –
 
-  Ordered dependencies of a NumPy action. Defaults to the existing geometry dimensions for a stack, or `()` for a shared affine. Named frames already carry their dependencies. New action dependencies are broadcast by name and added to the geometry.
+  Ordered dependencies of a NumPy action. Defaults to the existing geometry dimensions for a stack, or `()` for a shared affine. Stored transforms already carry their dependencies. New action dependencies are broadcast by name and added to the geometry.
 - #### **`inplace`**
 
   (`bool`, default: `False` ) –
@@ -348,7 +350,7 @@ Returns:
 
 - `DataArray` –
 
-  DataArray with updated world coordinates and named frames. Scalar-selected voxel dims are restored unless modifying in place.
+  DataArray with updated world coordinates and space transforms. Scalar-selected voxel dims are restored unless modifying in place.
 
 ### assign\_geometry\_coords
 
@@ -363,7 +365,7 @@ assign_geometry_coords(
 
 Relabel geometry dimensions, keeping every grid at its position.
 
-Xarray's `assign_coords` cannot tell the index that labels changed, so relabelling a geometry dimension through it invalidates the array. This assigns the labels and rebuilds the index with them. Data, affines, and named frames keep their order; use `.isel()`/`.sel()` to reorder.
+Xarray's `assign_coords` cannot tell the index that labels changed, so relabelling a geometry dimension through it invalidates the array. This assigns the labels and rebuilds the index with them. Data, affines, and space transforms keep their order; use `.isel()`/`.sel()` to reorder.
 
 Parameters:
 
@@ -427,7 +429,7 @@ convert_world_units(
 
 Express the geometry in another length unit, keeping physical positions.
 
-The voxel-to-world affine and the translations of named frames are rescaled, so every voxel stays at the same physical place: a grid with 1 mm spacing becomes a grid with 1000 um spacing. Samples and native voxel labels are unchanged. Use `set_world_units` instead to relabel the unit without rescaling.
+The voxel-to-world affine and the translations of space transforms are rescaled, so every voxel stays at the same physical place: a grid with 1 mm spacing becomes a grid with 1000 um spacing. Samples and native voxel labels are unchanged. Use `set_world_units` instead to relabel the unit without rescaling.
 
 Parameters:
 
@@ -446,7 +448,7 @@ Returns:
 
 - `DataArray` –
 
-  DataArray whose world coordinates and named frames use `units`.
+  DataArray whose world coordinates and space transforms use `units`.
 
 Raises:
 
@@ -580,13 +582,15 @@ Returns:
 
   Reflected array. See apply\_flip.
 
-### get\_relative\_affine
+### get\_relative\_transform
 
 ```python
-get_relative_affine(other: DataArray, via: str) -> ndarray
+get_relative_transform(
+    other: DataArray, via: str
+) -> ndarray
 ```
 
-Return the affine mapping this world frame into `other`'s.
+Return the transform mapping this world space into `other`'s.
 
 Parameters:
 
@@ -599,13 +603,13 @@ Parameters:
 
   (`str`) –
 
-  Shared named affine frame.
+  Target space name of a transform stored on both arrays.
 
 Returns:
 
 - `(4, 4) numpy.ndarray` –
 
-  Affine mapping this DataArray's world coordinates to `other`'s.
+  Affine mapping this DataArray's world coordinates to `other`'s. Only affine transforms are supported for now; once nonlinear transforms exist, this will return a transform object instead.
 
 Raises:
 
@@ -614,7 +618,7 @@ Raises:
   If either array lacks voxel-to-world geometry, or their world units differ.
 - `KeyError` –
 
-  If `via` is not a named affine on either array's index.
+  If either array has no transform to `via` space.
 
 ### reindex\_voxels
 
@@ -675,15 +679,15 @@ Returns:
 
   DataArray aligned on `reference`'s voxel grid.
 
-### remove\_affine
+### remove\_transform
 
 ```python
-remove_affine(
+remove_transform(
     name: str, *, inplace: bool = False
 ) -> DataArray
 ```
 
-Remove a named affine frame from the index.
+Remove the transform to the space called `name`.
 
 Parameters:
 
@@ -691,7 +695,7 @@ Parameters:
 
   (`str`) –
 
-  Frame name to remove.
+  Target space name of the transform to remove.
 - #### **`inplace`**
 
   (`bool`, default: `False` ) –
@@ -702,13 +706,13 @@ Returns:
 
 - `DataArray` –
 
-  DataArray without the named frame.
+  DataArray without the transform.
 
 Raises:
 
 - `KeyError` –
 
-  If `name` is not a stored frame.
+  If no transform to `name` space is stored.
 
 ### rotate
 
@@ -759,15 +763,15 @@ Returns:
 
   Rotated array. See apply\_rotation.
 
-### set\_affine
+### set\_transform
 
 ```python
-set_affine(
-    name: str, affine: Any, *, inplace: bool = False
+set_transform(
+    name: str, transform: Any, *, inplace: bool = False
 ) -> DataArray
 ```
 
-Store a named affine frame on the index.
+Store the transform from world space to the space called `name`.
 
 Parameters:
 
@@ -775,12 +779,12 @@ Parameters:
 
   (`str`) –
 
-  Frame name.
-- #### **`affine`**
+  Target space name, such as `"brain"`; not `"world_to_brain"`.
+- #### **`transform`**
 
   (`ArrayLike`) –
 
-  Homogeneous `(4, 4)` frame, or a full stack in `geometry_dims` order, mapping world coordinates to the named frame. Both sides use `world_units`: a frame has no unit of its own.
+  Homogeneous `(4, 4)` affine, or a full stack in `geometry_dims` order, mapping world coordinates to `name` space. Both sides use `world_units`: a transform has no unit of its own. Only affine transforms are supported for now.
 - #### **`inplace`**
 
   (`bool`, default: `False` ) –
@@ -791,7 +795,16 @@ Returns:
 
 - `DataArray` –
 
-  DataArray with the new named frame.
+  DataArray with the new transform.
+
+Raises:
+
+- `TypeError` –
+
+  If `transform` is not an affine matrix or stack.
+- `ValueError` –
+
+  If the affine has an incompatible shape, non-finite values, or an invalid homogeneous last row.
 
 ### set\_voxel\_to\_world
 
@@ -801,14 +814,14 @@ set_voxel_to_world(
     *,
     units: str | None = None,
     geometry_dims: tuple[str, ...] | None = None,
-    named_affines: dict[str, Any] | None = None,
+    transforms: dict[str, Any] | None = None,
     inplace: bool = False,
 ) -> DataArray
 ```
 
 Attach a new voxel-to-world affine.
 
-This bootstraps geometry on a plain DataArray (one without a voxel-to-world index). Reconstruction through `.vd.unmask` also accepts geometry-free signals, using the mask's geometry instead. If the DataArray already carries named affine frames and `named_affines` is not provided, those frames are dropped with a warning: they are expressed relative to the old world frame and cannot be carried over automatically. Use `apply` to change the world frame while preserving them.
+This bootstraps geometry on a plain DataArray (one without a voxel-to-world index). Reconstruction through `.vd.unmask` also accepts geometry-free signals, using the mask's geometry instead. If the DataArray already carries space transforms and `transforms` is not provided, they are dropped with a warning: they are expressed relative to the old world space and cannot be carried over automatically. Use `apply` to change the world space while preserving them.
 
 Parameters:
 
@@ -827,11 +840,11 @@ Parameters:
   (`tuple[str, ...]`, default: `None` ) –
 
   Ordered nonspatial dimensions indexing the affine stack. A shared affine uses `()`. Stacks always require explicit names.
-- #### **`named_affines`**
+- #### **`transforms`**
 
   (`mapping[str, ArrayLike]`, default: `None` ) –
 
-  Named affine frames for the new geometry.
+  Space transforms for the new geometry, keyed by target space name.
 - #### **`inplace`**
 
   (`bool`, default: `False` ) –
@@ -922,7 +935,7 @@ Parameters:
 
   (`DataArray`) –
 
-  Original boolean or binary numeric VoxelData mask. Supplies native labels, extra feature axes, units, geometry, and named frames.
+  Original boolean or binary numeric VoxelData mask. Supplies native labels, extra feature axes, units, geometry, and space transforms.
 - #### **`fill_value`**
 
   (`float`, default: `0.0` ) –
@@ -1007,13 +1020,13 @@ Returns:
 
   Rescaled array. See apply\_zoom.
 
-The index behind the world coordinates `z`, `y`, and `x`, returned by `.vd.index`. Most code never needs it: the accessor exposes its affine, units, geometry dimensions, and named frames.
+The index behind the world coordinates `z`, `y`, and `x`, returned by `.vd.index`. Most code never needs it: the accessor exposes its affine, units, geometry dimensions, and space transforms.
 
 ## VoxelToWorldIndex
 
 Bases: `Index`
 
-Xarray index deriving world coordinates from named affine dependencies.
+Xarray index deriving world coordinates from geometry-dependent affines.
 
 Owns `z`/`y`/`x` jointly; voxel and nonspatial dimensions retain their ordinary Xarray indexes. `geometry_dims` records affine batch-axis names and ordering, independently of the parent array order or acquisition timestamp dependencies. World coordinates have only geometry and active voxel dimensions. Coordinates remain lazy through index reconstruction and ordinary slicing.
 
@@ -1036,11 +1049,11 @@ Parameters:
   (`str`, default: `"mm"` ) –
 
   Shared physical unit of the world coordinates.
-- ### **`named_affines`**
+- ### **`transforms`**
 
   (`mapping[str, ArrayLike]`, default: `None` ) –
 
-  World-to-reference matrices, shared `(4, 4)` or full geometry-shaped stacks. Named frames are expressed in `units`, like the world coordinates.
+  Space transforms keyed by target space name: each entry maps world space to the space named by its key. Values are affine for now: shared `(4, 4)` matrices or full geometry-shaped stacks, expressed in `units` like the world coordinates. Stored as `named_transforms`.
 
 Methods:
 
@@ -1071,9 +1084,9 @@ Methods:
 - **`sel`** –
 
   Select by world coordinates.
-- **`with_named_affines`** –
+- **`with_named_transforms`** –
 
-  Return a copy of this index with replaced named affine frames.
+  Return a copy of this index with replaced space transforms.
 
 Attributes:
 
@@ -1165,7 +1178,7 @@ Returns:
 
 - `VoxelToWorldIndex` –
 
-  Index with concatenated geometry labels, affine stacks, and named frames.
+  Index with concatenated geometry labels, affine stacks, and space transforms.
 
 Raises:
 
@@ -1226,7 +1239,7 @@ Returns:
 
 - `bool` –
 
-  Whether the two indexes have equal units, affines, and wrapped transforms (or, with geometry dimensions excluded, matching remaining geometry). Named frames are not compared.
+  Whether the two indexes have equal units, affines, and wrapped transforms (or, with geometry dimensions excluded, matching remaining geometry). Space transforms are not compared.
 
 ### from\_affine
 
@@ -1237,7 +1250,7 @@ from_affine(
     *,
     units: str = "mm",
     geometry_coords: Mapping[str, ArrayLike] | None = None,
-    named_affines: Mapping[str, ArrayLike] | None = None,
+    transforms: Mapping[str, ArrayLike] | None = None,
 ) -> Self
 ```
 
@@ -1265,11 +1278,11 @@ Parameters:
   (`mapping[str, ArrayLike]`, default: `None` ) –
 
   Ordered 1D coordinate labels for arbitrary affine batch dimensions.
-- #### **`named_affines`**
+- #### **`transforms`**
 
   (`mapping[str, ArrayLike]`, default: `None` ) –
 
-  Named affine frames, each mapping the current world frame to a named frame.
+  Space transforms, each mapping world space to the space named by its key.
 
 Returns:
 
@@ -1445,29 +1458,29 @@ Raises:
 
   If a world coordinate label or point is farther than `tolerance` from every voxel (for nearest lookup, only when a tolerance is given), or falls outside the grid by more than `tolerance`.
 
-### with\_named\_affines
+### with\_named\_transforms
 
 ```python
-with_named_affines(
-    named_affines: Mapping[str, ArrayLike],
+with_named_transforms(
+    transforms: Mapping[str, ArrayLike],
 ) -> Self
 ```
 
-Return a copy of this index with replaced named affine frames.
+Return a copy of this index with replaced space transforms.
 
 Parameters:
 
-- #### **`named_affines`**
+- #### **`transforms`**
 
   (`mapping[str, ArrayLike]`) –
 
-  New named affine frames. Each value maps the current world frame to the named frame.
+  New space transforms. Each entry maps world space to the space named by its key.
 
 Returns:
 
 - `VoxelToWorldIndex` –
 
-  Index sharing this index's transform and units, with the new named affines.
+  Index sharing this index's voxel-to-world transform and units, with the new space transforms.
 
 The functions below are the module-level forms of the accessor methods.
 
@@ -1485,7 +1498,7 @@ apply_affine(
 
 Apply a world-space affine to a DataArray's world coordinates.
 
-The transform is composed into the DataArray's `VoxelToWorldIndex`, derived world coordinates are regenerated, and named affine frames on that index are re-expressed against the new world frame.
+The transform is composed into the DataArray's `VoxelToWorldIndex`, derived world coordinates are regenerated, and the space transforms on that index are re-expressed against the new world space.
 
 Parameters:
 
@@ -1498,7 +1511,7 @@ Parameters:
 
   (`(4, 4) numpy.ndarray or str`) –
 
-  Homogeneous world-space affine matrix to apply. If a string, it is looked up among the index's named affine frames.
+  Homogeneous world-space affine matrix to apply. If a string, the stored transform to the space of that name is applied.
 - ### **`inplace`**
 
   (`bool`, default: `False` ) –
@@ -1514,7 +1527,7 @@ Returns:
 
 - `DataArray` –
 
-  `da` with updated spatial coordinates and updated named affine frames. No frame is removed: when `affine` is a string, that frame is kept as the identity, since the world frame now is that named space. Scalar-selected voxel dimensions are restored unless modifying in place.
+  `da` with updated spatial coordinates and updated space transforms. No transform is removed: when `affine` is a string, that transform is kept as the identity, since world space now is that space. Scalar-selected voxel dimensions are restored unless modifying in place.
 
 Raises:
 
@@ -1523,7 +1536,7 @@ Raises:
   If `da` lacks voxel-to-world geometry, if `affine` is invalid or has an incompatible shape, or if in-place mutation would restore voxel dimensions.
 - `KeyError` –
 
-  If `affine` is a string not present among the index's named affines.
+  If `affine` is a string naming no stored transform.
 
 Examples:
 
@@ -1575,7 +1588,7 @@ Returns:
 
 - `DataArray` –
 
-  Translated array, with named frames re-expressed in the new world frame. Scalar-selected voxel dims are restored unless modifying in place.
+  Translated array, with space transforms re-expressed in the new world space. Scalar-selected voxel dims are restored unless modifying in place.
 
 Raises:
 
@@ -1638,7 +1651,7 @@ Returns:
 
 - `DataArray` –
 
-  Rotated array with unchanged samples and labels, and re-expressed frames. Scalar-selected voxel dims are restored unless modifying in place.
+  Rotated array with unchanged samples and labels, and re-expressed space transforms. Scalar-selected voxel dims are restored unless modifying in place.
 
 Raises:
 
@@ -1687,7 +1700,7 @@ Returns:
 
 - `DataArray` –
 
-  Rescaled array with unchanged samples and labels, and re-expressed frames. Scalar-selected voxel dims are restored unless modifying in place.
+  Rescaled array with unchanged samples and labels, and re-expressed space transforms. Scalar-selected voxel dims are restored unless modifying in place.
 
 Raises:
 
@@ -1736,7 +1749,7 @@ Returns:
 
 - `DataArray` –
 
-  Reflected array with unchanged samples and labels, and re-expressed frames. Scalar-selected voxel dims are restored unless modifying in place.
+  Reflected array with unchanged samples and labels, and re-expressed space transforms. Scalar-selected voxel dims are restored unless modifying in place.
 
 Raises:
 
@@ -1814,17 +1827,17 @@ Raises:
 
   If the array is invalid or voxel coordinates are irregular.
 
-## get\_relative\_affine
+## get\_relative\_transform
 
 ```python
-get_relative_affine(
+get_relative_transform(
     da: DataArray, other: DataArray, via: str
 ) -> NDArray[float64]
 ```
 
-Return the affine mapping `da`'s world space into `other`'s.
+Return the transform mapping `da`'s world space into `other`'s.
 
-Computes `inv(other_named[via]) @ da_named[via]`, giving the transform that takes coordinates expressed in `da`'s world frame and expresses them in `other`'s world frame. Both arrays must carry a named affine frame `via` on their `VoxelToWorldIndex`.
+Computes `inv(other.vd.transforms[via]) @ da.vd.transforms[via]`, giving the transform that takes coordinates expressed in `da`'s world space and expresses them in `other`'s world space. Both arrays must carry a transform to the space named `via`.
 
 Parameters:
 
@@ -1842,13 +1855,13 @@ Parameters:
 
   (`str`) –
 
-  Named affine frame shared by both world spaces (e.g. `"world_to_lab"`).
+  Target space name of a transform stored on both arrays (e.g. `"lab"`).
 
 Returns:
 
 - `(4, 4) numpy.ndarray` –
 
-  Homogeneous affine matrix mapping `da`'s world coordinates to `other`'s world coordinates.
+  Homogeneous affine matrix mapping `da`'s world coordinates to `other`'s world coordinates. Only affine transforms are supported for now; once nonlinear transforms exist, this will return a transform object instead.
 
 Raises:
 
@@ -1857,7 +1870,7 @@ Raises:
   If either array lacks voxel-to-world geometry, or their world units differ.
 - `KeyError` –
 
-  If `via` is not a named affine on either array's index.
+  If either array has no transform to `via` space.
 
 ## reindex\_voxels
 
@@ -1902,7 +1915,7 @@ reindex_voxels_like(
 
 Rebase voxel coordinates onto `reference`'s voxel labels.
 
-`data` and `reference`'s `voxel_to_world` affines can differ even when they describe the exact same world grid: the affine is defined in terms of voxel *coordinate values*, so two arrays occupying identical world positions can still carry different affines if their voxel dimensions happen to be labeled differently (e.g. `reference` was cropped or strided from a larger array, while `data` was freshly built with dense labels). This verifies the two occupy the same world grid, then relabels `data`'s voxel coordinates and affine to match `reference`'s exactly, so the two become directly alignable (`.sel()`, arithmetic, `xarray.align`, ...) by voxel label as well as by world position. Inputs with geometry dependencies must have matching geometry labels in the same order. Named frames remain those of `data`, since relabeling voxel coordinates does not change its world frame.
+`data` and `reference`'s `voxel_to_world` affines can differ even when they describe the exact same world grid: the affine is defined in terms of voxel *coordinate values*, so two arrays occupying identical world positions can still carry different affines if their voxel dimensions happen to be labeled differently (e.g. `reference` was cropped or strided from a larger array, while `data` was freshly built with dense labels). This verifies the two occupy the same world grid, then relabels `data`'s voxel coordinates and affine to match `reference`'s exactly, so the two become directly alignable (`.sel()`, arithmetic, `xarray.align`, ...) by voxel label as well as by world position. Inputs with geometry dependencies must have matching geometry labels in the same order. Space transforms remain those of `data`, since relabeling voxel coordinates does not change its world space.
 
 Parameters:
 

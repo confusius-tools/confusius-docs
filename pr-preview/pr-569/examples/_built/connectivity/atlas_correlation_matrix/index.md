@@ -65,7 +65,7 @@ moving
 ```
 
 ```text
-/tmp/ipykernel_24343/415482052.py:10: UserWarning: Time coordinate is non-uniform; using the median step to build a uniform target grid.
+/tmp/ipykernel_24942/415482052.py:10: UserWarning: Time coordinate is non-uniform; using the median step to build a uniform target grid.
   data = cf.timing.resample_to_uniform_time(cf.load(data_path))
 ```
 
@@ -282,7 +282,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x7af93c8e5e10>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x75e1ef776360>
     ```
 - [ ] Attributes: (26)
 
@@ -430,7 +430,7 @@ For the full walkthrough, see [Register a recording to an Allen fUSI template](<
 >     show_progress=False,
 > )
 >
-> world_to_sform = template.vd.affines["world_to_sform"]
+> world_to_sform = template.vd.transforms["sform"]
 > subject_to_atlas = world_to_sform @ np.linalg.inv(affine)
 >
 > atlas = cf.datasets.fetch_brainglobe_atlas("allen_mouse_100um", check_latest=False)
@@ -678,7 +678,7 @@ fig, ax = cf.plotting.plot_matrix(
 
 ---
 
-**Total running time:** 11.6 s
+**Total running time:** 11.9 s
 
 [Launch in Binder](<https://mybinder.org/v2/gh/confusius-tools/confusius/feat/voxeldata-integration?urlpath=lab/tree/docs/examples/06_connectivity/01_atlas_correlation_matrix.py>) [Download .py](<https://confusius.tools/pr-preview/pr-569/examples/_built/connectivity/atlas_correlation_matrix.py>) [Download .ipynb](<https://confusius.tools/pr-preview/pr-569/examples/_built/connectivity/atlas_correlation_matrix.ipynb>)
 

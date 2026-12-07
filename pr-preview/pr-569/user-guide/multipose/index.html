@@ -3992,8 +3992,8 @@ acquisition, moving the probe to four different positions.</p>
 </span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="go">    ...</span>
 </span></code></pre></div>
 <p><a href="#pose-consolidation">Consolidating</a> the four poses would therefore produce a 3D+t
-recording with <strong>16 elevation slices</strong>. Named world frames are available through
-<code>pwd.vd.affines</code>.</p>
+recording with <strong>16 elevation slices</strong>. Space transforms are available through
+<code>pwd.vd.transforms</code>.</p>
 <h4 id="scan-v2-binary">SCAN v2 (binary)<a class="headerlink" href="#scan-v2-binary" title="Permanent link">&para;</a></h4>
 <p>IcoScan generally writes multi-pose SCAN v2 recordings as already-consolidated volumes,
 when possible. <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;load&lt;/span&gt;" href="../../api/io/#confusius.io.load"><code>confusius.load</code></a> then returns an array <strong>without
@@ -4144,9 +4144,9 @@ regular voxel grid with one voxel-to-world affine.</p>
 <strong>purely translational</strong> sweep, where the probe is shifted along one axis without
 rotating. Rotational sweeps (e.g., tomographic acquisitions) are not yet supported
 and will raise a <code>ValueError</code>.</p>
-<p>Named frames must also agree across merged grids. Identical stacked frames
-can collapse to one matrix; genuinely varying frames cannot describe one
-consolidated volume. Apply a common frame or remove the varying frame first.</p>
+<p>Space transforms must also agree across merged grids. Identical stacked transforms
+can collapse to one matrix; genuinely varying transforms cannot describe one
+consolidated volume. Apply a common space or remove the varying transform first.</p>
 </div>
 <p>It does this by:</p>
 <ol>

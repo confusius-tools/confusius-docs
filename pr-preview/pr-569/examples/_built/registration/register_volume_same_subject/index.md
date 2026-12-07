@@ -53,7 +53,7 @@ def _load_angio_for_registration(session: str) -> xr.DataArray:
         / f"sub-rat75_ses-{session}_acq-{acq}_rec-minframe2d_pwd.nii.gz"
     )
     angio = cf.load(path).fusi.scale.db().compute()
-    return angio.vd.apply("world_to_qform")
+    return angio.vd.apply("qform")
 
 
 fixed = _load_angio_for_registration(sessions[0])
@@ -240,7 +240,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x72245a0d2d70>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x730c576e2fd0>
     ```
 - [ ] Attributes: (22)
 
@@ -517,7 +517,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x72245788abe0>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x730c54ec3130>
     ```
 - [ ] Attributes: (22)
 
@@ -716,49 +716,49 @@ xarray.DataArray
 
 - [ ]
 
-  \-5.286e-13 3.633e-14 5.258e-14 -2.469e-13 ... -758.1 -969.6 -1.451e+03
+  1.215e-10 1.341e-12 2.747e-13 -3.218e-13 ... -1.916e+03 -229.1 -80.23
 
   ```
-  array([[[[-5.28619412e-13,  3.63251939e-14,  5.25757566e-14, ...,
-            -2.11936456e-12, -6.08608211e-13, -2.74020207e-13],
-           [-1.73934315e-13, -6.99026400e-15, -2.30182657e-14, ...,
-            -4.92338214e-13, -1.03990072e-13,  7.64874921e-15],
-           [-4.95778116e-13, -1.97822989e-13, -2.20230643e-13, ...,
-            -2.08915241e-13,  4.26757701e-14,  3.62053501e-14],
+  array([[[[ 1.21495737e-10,  1.34071339e-12,  2.74745083e-13, ...,
+            -6.53936505e-13, -5.18868748e-13,  1.70058453e-13],
+           [ 3.33200265e-12,  1.56745212e-13,  2.31825160e-14, ...,
+            -3.06298156e-13, -1.37820617e-13,  5.36040879e-13],
+           [-4.78213750e-13, -1.43683119e-13, -1.73141650e-13, ...,
+            -1.39023447e-13,  6.54719723e-14,  5.87249965e-14],
            ...,
-           [-4.04099859e-13, -1.01078269e-14,  4.24161129e-13, ...,
-             2.73831819e-13,  2.06464524e-13,  1.01958962e-13],
-           [ 3.79472474e-13,  1.32295687e-13,  4.23012515e-13, ...,
-             2.55170148e-13,  1.15581115e-13,  1.21562221e-13],
-           [ 3.27290879e-12,  3.41338314e-13,  1.00324819e-12, ...,
-             9.05414240e-13,  4.86650211e-13,  5.34830308e-13]],
+           [-2.60529716e-13, -1.79324259e-14,  4.54459276e-13, ...,
+             2.50948892e-13,  1.45668339e-13,  1.87361889e-14],
+           [ 3.06094941e-13,  1.54505448e-13,  3.66267234e-13, ...,
+             1.71155241e-13,  4.49843564e-13,  7.66179157e-14],
+           [ 6.13679565e-12,  1.37542822e-12,  3.99605979e-13, ...,
+             1.48442942e-12,  5.07351759e-12,  1.34541125e-09]],
 
-          [[-6.19445100e-16,  4.25664719e-17,  6.16091541e-17, ...,
-            -2.48350696e-15, -7.13177317e-16, -3.21101478e-16],
-           [-2.03819149e-16, -8.19130869e-18, -2.69731901e-17, ...,
-            -5.76930183e-16, -1.21857312e-16,  8.96293271e-18],
-           [-5.80961119e-16, -2.31812299e-16, -2.58069964e-16, ...,
-            -2.44810386e-16,  5.00081838e-17,  4.24260369e-17],
+          [[ 1.42370744e-13,  1.57107045e-15,  3.21950899e-16, ...,
+            -7.66293773e-16, -6.08019108e-16,  1.99277351e-16],
+           [ 3.90449663e-15,  1.83676671e-16,  2.71656614e-17, ...,
+            -3.58925321e-16, -1.61500513e-16,  6.28141699e-16],
+           [-5.60378899e-16, -1.68370291e-16, -2.02890292e-16, ...,
+            -1.62910008e-16,  7.67211561e-17,  6.88149366e-17],
   ...
-            -8.85543766e-02, -9.54779370e-02, -2.66208920e-02],
-           [ 4.90054813e-02,  5.52018216e-02,  1.46532420e-01, ...,
-            -1.53227534e-01, -1.48220313e-01, -2.87964497e-01],
-           [ 9.80116237e-02,  2.61088605e-01,  6.13198765e-02, ...,
-            -8.88393756e-01, -1.13622228e+00, -1.70063071e+00]],
+            -8.60177180e-02, -7.52938047e-02, -1.22141260e-02],
+           [ 1.78517813e-02,  4.07661992e-02,  1.50518596e-01, ...,
+            -1.79439711e-01, -9.44631509e-02, -4.36314071e-02],
+           [ 1.82182874e-02,  6.82312561e-02,  3.69395245e-02, ...,
+            -2.24467937e+00, -2.68471566e-01, -9.40172322e-02]],
 
-          [[ 3.87808220e+04,  1.72220770e+02, -7.40635709e+02, ...,
-            -2.63683127e+03, -3.19159602e+02, -1.85549558e+03],
-           [-1.00577430e+03, -3.69050739e+00, -1.18131006e+02, ...,
-            -1.28309355e+02,  3.78023517e+01,  4.70710133e+01],
-           [-5.52825582e+02,  9.84200979e+01,  8.48689374e+01, ...,
-            -7.73115715e+01,  2.18275181e+01,  1.82485771e+00],
+          [[ 3.75224564e+05, -4.06571547e+03, -1.38563933e+03, ...,
+            -8.46029143e+02,  1.50788625e+00,  1.04789908e+02],
+           [-3.14231863e+03, -3.57876602e+02, -8.07474465e+01, ...,
+            -9.35429516e+01,  2.46840579e+01,  4.66521754e+01],
+           [-8.90449496e+02,  1.89640234e+02,  1.02630120e+02, ...,
+            -8.71340909e+01,  2.69025696e+01,  1.05853867e+01],
            ...,
-           [-7.19024048e+01,  8.60258913e+01,  2.60798591e+02, ...,
-            -7.55701554e+01, -8.14785537e+01, -2.27176228e+01],
-           [ 4.18200882e+01,  4.71078946e+01,  1.25047211e+02, ...,
-            -1.30760658e+02, -1.26487618e+02, -2.45741910e+02],
-           [ 8.36407373e+01,  2.22806678e+02,  5.23288940e+01, ...,
-            -7.58133664e+02, -9.69624510e+02, -1.45127721e+03]]]],
+           [-7.51242563e+01,  7.56394360e+01,  2.64758850e+02, ...,
+            -7.34054325e+01, -6.42539052e+01, -1.04232386e+01],
+           [ 1.52342768e+01,  3.47888848e+01,  1.28448916e+02, ...,
+            -1.53129494e+02, -8.06125599e+01, -3.72339836e+01],
+           [ 1.55470447e+01,  5.82268978e+01,  3.15232932e+01, ...,
+            -1.91555488e+03, -2.29107118e+02, -8.02320208e+01]]]],
         shape=(3, 9, 9, 9))
   ```
 - [x] Coordinates: (7)
@@ -913,7 +913,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x722455623f50>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x730c52cc4ad0>
     ```
 - [x] Attributes: (3)
 
@@ -940,7 +940,7 @@ print(f"Rigid + B-spline final metric: {diagnostics_bspline.final_metric_value:.
 
 ```text
 Rigid final metric: -0.8197
-Rigid + B-spline final metric: -0.8949
+Rigid + B-spline final metric: -0.8929
 ```
 
 ```python
@@ -968,7 +968,7 @@ _ = ax.set_title(diagnostics_bspline.stop_condition)
 
 ## Visualize the deformation
 
-To see the deformation directly, sample the B-spline transform onto `fixed`'s grid with `sample_displacement_field_like`, which returns one displacement vector per voxel of the reference grid. Sampling `bspline_transform` includes the rigid pre-affine it was initialized with, stored in `bspline_transform.vd.affines["bspline_initialization"]`, giving the *combined* rigid + B-spline warp; removing that frame leaves only the *local* B-spline deformation.
+To see the deformation directly, sample the B-spline transform onto `fixed`'s grid with `sample_displacement_field_like`, which returns one displacement vector per voxel of the reference grid. Sampling `bspline_transform` includes the rigid pre-affine it was initialized with, stored in `bspline_transform.vd.transforms["bspline_initialization"]`, giving the *combined* rigid + B-spline warp; removing that frame leaves only the *local* B-spline deformation.
 
 The sampled field follows the pull convention (fixed-to-moving): at each fixed-grid point it indicates where to look in `moving`. That is correct for warping, but less intuitive to read as motion, so for the figure below we invert the field and plot the approximate moving-to-fixed displacement instead. The inverse is only approximate, because a B-spline transform has no closed-form inverse and must be inverted through its sampled displacement field.
 
@@ -978,9 +978,9 @@ composite_field = cf.registration.sample_displacement_field_like(
     bspline_transform, fixed
 )
 
-# Local-only field: drop the rigid pre-affine, stored as a named frame, before
+# Local-only field: drop the rigid pre-affine, stored as a space transform, before
 # sampling.
-local_bspline = bspline_transform.vd.remove_affine("bspline_initialization")
+local_bspline = bspline_transform.vd.remove_transform("bspline_initialization")
 local_field = cf.registration.sample_displacement_field_like(local_bspline, fixed)
 
 # For display, invert the pull fields so the arrows show apparent motion toward
@@ -1026,7 +1026,7 @@ fig.tight_layout()
 
 ---
 
-**Total running time:** 66.3 s
+**Total running time:** 85.6 s
 
 [Launch in Binder](<https://mybinder.org/v2/gh/confusius-tools/confusius/feat/voxeldata-integration?urlpath=lab/tree/docs/examples/04_registration/01_register_volume_same_subject.py>) [Download .py](<https://confusius.tools/pr-preview/pr-569/examples/_built/registration/register_volume_same_subject.py>) [Download .ipynb](<https://confusius.tools/pr-preview/pr-569/examples/_built/registration/register_volume_same_subject.ipynb>)
 

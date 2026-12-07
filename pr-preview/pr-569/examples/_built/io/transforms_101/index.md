@@ -206,7 +206,7 @@ xarray.DataArray
     ☐ ☐
 
     ```
-    <voxeldata.geometry.VoxelToWorldIndex object at 0x7e64c2916c10>
+    <voxeldata.geometry.VoxelToWorldIndex object at 0x7d08e8f47110>
     ```
 - [ ] Attributes: (4)
 
@@ -561,7 +561,7 @@ _ = plot_plane_in_3d(hemisphere, flipped, center=center)
 
 ## Summary
 
-Every transform returns a new DataArray with unchanged data values and voxel labels (`k`, `j`, `i`). Only the voxel-to-world affine changes, along with the world coordinates derived from it. Named frames such as `world_to_sform` are re-expressed at the same time, so each voxel keeps its position in those reference spaces. The cells below confirm that the values are unchanged and compare the affines before and after zooming.
+Every transform returns a new DataArray with unchanged data values and voxel labels (`k`, `j`, `i`). Only the voxel-to-world affine changes, along with the world coordinates derived from it. Space transforms such as `sform` are re-expressed at the same time, so each voxel keeps its position in those reference spaces. The cells below confirm that the values are unchanged and compare the affines before and after zooming.
 
 > [!WARNING]
 >
@@ -608,7 +608,7 @@ array([[ 0.2       ,  0.        ,  0.        , -1.67043706],
 
 ---
 
-**Total running time:** 23.4 s
+**Total running time:** 25.0 s
 
 [Launch in Binder](<https://mybinder.org/v2/gh/confusius-tools/confusius/feat/voxeldata-integration?urlpath=lab/tree/docs/examples/01_io/05_transforms_101.py>) [Download .py](<https://confusius.tools/pr-preview/pr-569/examples/_built/io/transforms_101.py>) [Download .ipynb](<https://confusius.tools/pr-preview/pr-569/examples/_built/io/transforms_101.ipynb>)
 

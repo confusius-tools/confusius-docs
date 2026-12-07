@@ -5846,7 +5846,7 @@ available until then.</p>
 <li><code>"qform"</code> forces the qform to define the in-memory coordinate geometry.</li>
 </ul>
 <p>The non-selected valid header affine is still preserved in
-<code>data_array.vd.affines</code> as a world-to-world transform.</p>
+<code>data_array.vd.transforms</code> as a world-to-world transform.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -5991,8 +5991,8 @@ larger files and arrays with dimension sizes greater than 32,767.</p>
 )
           –
           <div class="doc-md-description">
-            <p>Key in <code>data_array.vd.affines</code> to write into the NIfTI qform. When not
-provided, <code>"world_to_qform"</code> is used if present; otherwise qform falls back
+            <p>Key in <code>data_array.vd.transforms</code> to write into the NIfTI qform. When not
+provided, <code>"qform"</code> is used if present; otherwise qform falls back
 to the coordinate-defining voxel geometry (<code>voxel_to_world</code>) directly.</p>
 <p>If the coordinate-defining affine contains shear, qform writing is disabled
 because the NIfTI qform cannot represent shear. In that case, the geometry is
@@ -6006,8 +6006,8 @@ written to sform instead.</p>
 )
           –
           <div class="doc-md-description">
-            <p>Key in <code>data_array.vd.affines</code> to write into the NIfTI sform. When not
-provided, <code>"world_to_sform"</code> is used if present; otherwise sform also falls
+            <p>Key in <code>data_array.vd.transforms</code> to write into the NIfTI sform. When not
+provided, <code>"sform"</code> is used if present; otherwise sform also falls
 back to <code>voxel_to_world</code> directly (like qform), unless disabled via
 <code>sform_code=0</code> or <code>attrs["sform_code"] = 0</code>.</p>
           </div>
@@ -6137,7 +6137,7 @@ code.</p>
   provided, <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;load_iconeus_raw&lt;/span&gt;" href="./#confusius.io.load_iconeus_raw"><code>load_iconeus_raw</code></a> looks for the
   matching <code>.hraw</code> sidecar next to the RAW file.</li>
 <li><strong>Zarr</strong> (<code>.zarr</code>): opened via VoxelData's <code>load_array</code>, which restores spatial
-  geometry and named frames. Must be a store previously written by
+  geometry and space transforms. Must be a store previously written by
   <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;save&lt;/span&gt;" href="./#confusius.io.save"><code>save</code></a> or VoxelData (identified by
   <code>attrs["voxel_to_world"]</code>); for an
   arbitrary/foreign Zarr store, use <a class="autorefs autorefs-external" href="https://docs.xarray.dev/en/stable/generated/xarray.open_zarr.html#xarray.open_zarr"><code>xarray.open_zarr</code></a> directly
@@ -6235,8 +6235,8 @@ per-pose stores written by earlier versions that were not migrated).</p>
               <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#UserWarning">UserWarning</a></code>
             –
           <div class="doc-md-description">
-            <p>If a Zarr store keeps named frames in the legacy <code>attrs["affines"]</code> format,
-which is not read: the array is loaded without named frames. Upgrade the
+            <p>If a Zarr store keeps space transforms in the legacy <code>attrs["affines"]</code> format,
+which is not read: the array is loaded without space transforms. Upgrade the
 store with the migration script linked from the changelog.</p>
           </div>
         </li>
@@ -6830,7 +6830,7 @@ Each chunk must satisfy <code>stack_poses</code>' single-pose input requirements
 <li><code>"qform"</code> forces the qform to define the in-memory coordinate geometry.</li>
 </ul>
 <p>The non-selected valid header affine is still preserved in
-<code>data_array.vd.affines</code> as a world-to-world transform.</p>
+<code>data_array.vd.transforms</code> as a world-to-world transform.</p>
           </div>
         </li>
     </ul>
@@ -6882,10 +6882,10 @@ independent Dask computation. If the file fits in memory, use <code>.compute()</
 ordinary eager processing, or <code>.persist()</code> before many downstream Dask operations
 that should stay chunked and parallel. For larger repeated random-access workloads,
 prefer Zarr or uncompressed <code>.nii</code>.</p>
-<p>World-to-world affines are stored in <code>da.vd.affines</code>, a dict keyed by
+<p>World-to-world affines are stored in <code>da.vd.transforms</code>, a dict keyed by
 affine name. Each value is a 4×4 affine in ConfUSIus <code>(z, y, x)</code> convention that
 maps <strong>world coordinates</strong> (as stored in <code>da.coords</code>) to world-space
-coordinates. Apply as <code>da.vd.affines["world_to_sform"] @ np.array([pz, py,
+coordinates. Apply as <code>da.vd.transforms["sform"] @ np.array([pz, py,
 px, 1.0])</code> to get <code>[wz, wy, wx, 1]</code>, where <code>pz</code>, <code>py</code>, <code>px</code> come from
 <code>da.coords["z"]</code>, <code>da.coords["y"]</code>, <code>da.coords["x"]</code> respectively.</p>
 <p>Unlike the NIfTI affine (which maps voxel <em>indices</em> to world space), the
@@ -6894,17 +6894,17 @@ operate on world positions, not grid indices.</p>
 <p>With <code>coordinate_affine="auto"</code>, affine selection follows NIfTI conventions:</p>
 <ul>
 <li>If <code>sform_code &gt; 0</code>: sform is used as the primary affine; an identity
-  <code>"world_to_sform"</code> entry is written. When <code>qform_code &gt; 0</code> as well, a
-  <code>"world_to_qform"</code> entry is also stored as secondary.</li>
+  <code>"sform"</code> entry is written. When <code>qform_code &gt; 0</code> as well, a
+  <code>"qform"</code> entry is also stored as secondary.</li>
 <li>Else, if only <code>qform_code &gt; 0</code>: qform is used as the primary affine; only an
-  identity <code>"world_to_qform"</code> entry is written.</li>
+  identity <code>"qform"</code> entry is written.</li>
 </ul>
 <p>The primary form's identity entry is what keeps that form recoverable after
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;apply&lt;/span&gt;" href="../voxeldata/#voxeldata.accessors.VoxelDataAccessor.apply"><code>apply</code></a> re-anchors the world
 frame elsewhere: it is re-expressed along with the other entries, so
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;save_nifti&lt;/span&gt;" href="./#confusius.io.save_nifti"><code>save_nifti</code></a> can still write the original header form.</p>
 <p>If both codes are zero, a warning is emitted, coordinates are built from <code>pixdim</code>
-only (origin 0, step = voxel size), and <code>da.vd.affines</code> stays empty.</p>
+only (origin 0, step = voxel size), and <code>da.vd.transforms</code> stays empty.</p>
 <p>Choosing <code>coordinate_affine="sform"</code> or <code>"qform"</code> <em>forces</em> that header affine:
 unlike <code>"auto"</code>, there is no fallback to the other form or to <code>pixdim</code> when the
 requested affine is not valid -- <code>load_nifti</code> raises <code>ValueError</code> instead.</p>
@@ -6959,7 +6959,7 @@ automatically and dispatches accordingly:</p>
   payload). Each Dask chunk opens its own read-only memory map.</li>
 </ul>
 <p>When a <code>bps_path</code> is provided, the returned VoxelData array includes a
-<code>world_to_brain</code> affine (see <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;load_bps&lt;/span&gt;" href="./#confusius.io.load_bps"><code>load_bps</code></a>).</p>
+<code>brain</code> affine (see <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;load_bps&lt;/span&gt;" href="./#confusius.io.load_bps"><code>load_bps</code></a>).</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -6979,8 +6979,8 @@ automatically and dispatches accordingly:</p>
 )
           –
           <div class="doc-md-description">
-            <p>Path to the corresponding BPS file (<code>.bps</code>). If provided, a <code>world_to_brain</code>
-affine is added to <code>da.vd.affines</code>.</p>
+            <p>Path to the corresponding BPS file (<code>.bps</code>). If provided, a <code>brain</code>
+affine is added to <code>da.vd.transforms</code>.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -7049,9 +7049,9 @@ reordered to ConfUSIus <code>(z, y, x)</code> conventions (millimeters) and rota
 about the y-axis so that typical coronal recordings have <code>z</code> elevation, <code>y</code> depth,
 and <code>x</code> lateral. This space is shared across poses and scans, while each pose
 retains its own voxel-to-world geometry.</p>
-<p><code>da.vd.affines</code> contains <code>world_to_lab</code> (identity) and <code>world_to_probe</code>
+<p><code>da.vd.transforms</code> contains <code>lab</code> (identity) and <code>probe</code>
 (relative to the first probe pose). These can be applied with
-<code>da.vd.apply(...)</code>. If <code>bps_path</code> is provided, <code>world_to_brain</code> is also
+<code>da.vd.apply(...)</code>. If <code>bps_path</code> is provided, <code>brain</code> is also
 stored, mapping world coordinates to native Iconeus brain coordinates.</p>
 <p>Provenance metadata (<code>iconeus_*</code>, <code>software_version</code>, <code>device_serial_number</code>) are
 preserved in <code>da.attrs</code>. Acquisition datetimes use ISO 8601, with SCAN v1 timestamps
@@ -7321,8 +7321,8 @@ larger files and arrays with dimension sizes greater than 32,767.</p>
 )
           –
           <div class="doc-md-description">
-            <p>Key in <code>data_array.vd.affines</code> to write into the NIfTI qform. When not
-provided, <code>"world_to_qform"</code> is used if present; otherwise qform falls back
+            <p>Key in <code>data_array.vd.transforms</code> to write into the NIfTI qform. When not
+provided, <code>"qform"</code> is used if present; otherwise qform falls back
 to the coordinate-defining voxel geometry (<code>voxel_to_world</code>) directly.</p>
 <p>If the coordinate-defining affine contains shear, qform writing is disabled
 because the NIfTI qform cannot represent shear. In that case, the geometry is
@@ -7336,8 +7336,8 @@ written to sform instead.</p>
 )
           –
           <div class="doc-md-description">
-            <p>Key in <code>data_array.vd.affines</code> to write into the NIfTI sform. When not
-provided, <code>"world_to_sform"</code> is used if present; otherwise sform also falls
+            <p>Key in <code>data_array.vd.transforms</code> to write into the NIfTI sform. When not
+provided, <code>"sform"</code> is used if present; otherwise sform also falls
 back to <code>voxel_to_world</code> directly (like qform), unless disabled via
 <code>sform_code=0</code> or <code>attrs["sform_code"] = 0</code>.</p>
           </div>
@@ -7410,8 +7410,8 @@ field.</p>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="gp">... </span>    <span class="n">spacing</span><span class="o">=</span><span class="p">(</span><span class="mf">0.4</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">),</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="gp">... </span><span class="p">)</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">cf</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">save_nifti</span><span class="p">(</span><span class="n">da</span><span class="p">,</span> <span class="s2">&quot;output.nii.gz&quot;</span><span class="p">)</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da</span> <span class="o">=</span> <span class="n">da</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">set_affine</span><span class="p">(</span><span class="s2">&quot;world_to_template&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">4</span><span class="p">))</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">cf</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">save_nifti</span><span class="p">(</span><span class="n">da</span><span class="p">,</span> <span class="s2">&quot;output.nii.gz&quot;</span><span class="p">,</span> <span class="n">sform</span><span class="o">=</span><span class="s2">&quot;world_to_template&quot;</span><span class="p">)</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">da</span> <span class="o">=</span> <span class="n">da</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">set_transform</span><span class="p">(</span><span class="s2">&quot;template&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">4</span><span class="p">))</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">cf</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">save_nifti</span><span class="p">(</span><span class="n">da</span><span class="p">,</span> <span class="s2">&quot;output.nii.gz&quot;</span><span class="p">,</span> <span class="n">sform</span><span class="o">=</span><span class="s2">&quot;template&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 
 

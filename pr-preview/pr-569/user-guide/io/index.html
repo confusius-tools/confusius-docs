@@ -4099,13 +4099,13 @@ y, x)</code> from voxel-to-world affine transformations. See <a href="../voxelda
 Model</a> for details on the coordinate model.</p>
 <h3 id="loading-and-saving-with-geometry">Loading and Saving with Geometry<a class="headerlink" href="#loading-and-saving-with-geometry" title="Permanent link">&para;</a></h3>
 <p>The voxel-to-world affine of a VoxelData array, its world units, and its named
-reference frames live in that index, not in stored coordinate arrays.
+reference spaces live in that index, not in stored coordinate arrays.
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;load&lt;/span&gt;" href="../../api/io/#confusius.io.load"><code>confusius.load</code></a> and <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;save&lt;/span&gt;" href="../../api/io/#confusius.io.save"><code>confusius.save</code></a> read and
 write them for NIfTI and Zarr. Xarray's own readers and writers do not:</p>
 <ul>
 <li><a class="autorefs autorefs-external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.to_zarr.html#xarray.DataArray.to_zarr"><code>DataArray.to_zarr</code></a> and
   <a class="autorefs autorefs-external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.to_netcdf.html#xarray.DataArray.to_netcdf"><code>DataArray.to_netcdf</code></a> write dense <code>z</code>, <code>y</code>, and <code>x</code>
-  arrays and lose the affine, units, and named frames. <code>confusius.load</code> rejects such
+  arrays and lose the affine, units, and space transforms. <code>confusius.load</code> rejects such
   stores.</li>
 <li><a class="autorefs autorefs-external" href="https://docs.xarray.dev/en/stable/generated/xarray.open_zarr.html#xarray.open_zarr"><code>xarray.open_zarr</code></a> opens a store written by <code>confusius.save</code> as
   plain arrays without world coordinates.</li>
@@ -4257,7 +4257,7 @@ metadata in an older layout. Upgrade each store once, in place, with the
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>python<span class="w"> </span>migrate_voxeldata_zarr.py<span class="w"> </span>store.zarr
 </span></code></pre></div>
 <p>Without it, atlases and multi-pose recordings fail to load, and other recordings
-load without their named frames.</p>
+load without their space transforms.</p>
 </div>
 <h3 id="loading-echoframe-dat-files">Loading EchoFrame DAT Files<a class="headerlink" href="#loading-echoframe-dat-files" title="Permanent link">&para;</a></h3>
 <p>For one-time processing, load EchoFrame DAT files directly with
@@ -4347,8 +4347,8 @@ to SCAN v2.</p>
 </div>
 <p>World coordinates <code>(z, y, x)</code> are expressed in millimeters in the Iconeus laboratory
 space, rotated by 90° about the axial axis. For typical coronal acquisitions, this gives
-<code>z</code> elevation, <code>y</code> depth, and <code>x</code> lateral. <code>.vd.affines</code> contains <code>world_to_lab</code>
-(identity) and <code>world_to_probe</code> (the transformation to the first pose's probe space).</p>
+<code>z</code> elevation, <code>y</code> depth, and <code>x</code> lateral. <code>.vd.transforms</code> contains <code>lab</code>
+(identity) and <code>probe</code> (the transformation to the first pose's probe space).</p>
 <div class="admonition note">
 <p class="admonition-title">Why the 90° rotation?</p>
 <p>The Iconeus laboratory space is defined relative to the motors' initial position,
@@ -4407,14 +4407,14 @@ y_lab, x_lab)</code> (in millimeters), and rotating it by 90 degrees about the a
 <a href="#scan-files">Why the 90° rotation?</a>).</p>
 <p>The affine matrix in the BPS file can be loaded with
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;load_bps&lt;/span&gt;" href="../../api/io/#confusius.io.load_bps"><code>confusius.io.load_bps</code></a>. It is generally a good idea to store
-it on the VoxelData index, accessible through <code>data.vd.affines</code>:</p>
+it on the VoxelData index, accessible through <code>data.vd.transforms</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">confusius</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cf</span>
 </span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 </span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>
 </span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="n">da</span> <span class="o">=</span> <span class="n">cf</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">&quot;sub-01_task-awake_pwd.source.scan&quot;</span><span class="p">)</span>
 </span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>
 </span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="n">brain_to_world</span> <span class="o">=</span> <span class="n">cf</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">load_bps</span><span class="p">(</span><span class="s2">&quot;sub-01_task-awake_pwd.bps&quot;</span><span class="p">)</span>
-</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="n">da</span> <span class="o">=</span> <span class="n">da</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">set_affine</span><span class="p">(</span><span class="s2">&quot;world_to_brain&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">brain_to_world</span><span class="p">))</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="n">da</span> <span class="o">=</span> <span class="n">da</span><span class="o">.</span><span class="n">vd</span><span class="o">.</span><span class="n">set_transform</span><span class="p">(</span><span class="s2">&quot;brain&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">brain_to_world</span><span class="p">))</span>
 </span></code></pre></div>
 <p>Passing the BPS file path using the <code>bps_path</code> argument when loading a SCAN file offers
 a convenient shortcut:</p>
@@ -4477,8 +4477,8 @@ NIfTI header when both are available.</p>
 </span></code></pre></div>
 <p>World coordinates come from the header's <code>sform</code> when it is valid, and from its
 <code>qform</code> otherwise; pass <code>coordinate_affine="qform"</code> or <code>"sform"</code> to choose. The other
-valid header affine is kept as a named frame, <code>world_to_qform</code> or <code>world_to_sform</code>,
-in <code>.vd.affines</code>. See <a href="../voxeldata/#world-space">World Space</a> for details.</p>
+valid header affine is kept as a space transform, <code>qform</code> or <code>sform</code>,
+in <code>.vd.transforms</code>. See <a href="../voxeldata/#world-space">World Space</a> for details.</p>
 <p>To load multiple probe poses that were split into multiple NIfTI files using the
 <abbr title="Functional Ultrasound Imaging">fUSI</abbr>-<abbr title="Brain Imaging Data Structure">BIDS</abbr> <code>chunk</code> entity, put <code>{chunk}</code> in the filename:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">confusius</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cf</span>
@@ -4706,8 +4706,8 @@ required dimensions, metadata fields, and processing assumptions.</p>
 </div>
 </div>
 </div>
-<p>Both formats keep the voxel-to-world geometry, the world units, and the named frames
-of <code>.vd.affines</code>. Arrays without VoxelData geometry are rejected: build them with
+<p>Both formats keep the voxel-to-world geometry, the world units, and the space transforms
+of <code>.vd.transforms</code>. Arrays without VoxelData geometry are rejected: build them with
 <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;create_voxeldata&lt;/span&gt;" href="../../api/xarray/#confusius.xarray.create_voxeldata"><code>create_voxeldata</code></a> first.</p>
 <h3 id="saving-to-nifti">Saving to NIfTI<a class="headerlink" href="#saving-to-nifti" title="Permanent link">&para;</a></h3>
 <p>When saving to NIfTI, a
@@ -4725,30 +4725,30 @@ micrometers:</p>
 <li>Convert other world units with <code>.vd.convert_world_units("mm")</code> before saving (see
   <a href="../voxeldata/#world-units">World units</a>).</li>
 </ul>
-<p>If <code>data_array.vd.affines</code> contains named world-to-reference affines, you can
+<p>If <code>data_array.vd.transforms</code> contains named world-to-reference affines, you can
 choose which ones are written into the NIfTI header:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">confusius</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cf</span>
 </span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>
 </span><span id="__span-25-3"><a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="n">cf</span><span class="o">.</span><span class="n">save</span><span class="p">(</span>
 </span><span id="__span-25-4"><a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a>    <span class="n">data_array</span><span class="p">,</span>
 </span><span id="__span-25-5"><a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a>    <span class="s2">&quot;output.nii.gz&quot;</span><span class="p">,</span>
-</span><span id="__span-25-6"><a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a>    <span class="n">qform</span><span class="o">=</span><span class="s2">&quot;world_to_scanner&quot;</span><span class="p">,</span>
-</span><span id="__span-25-7"><a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a>    <span class="n">sform</span><span class="o">=</span><span class="s2">&quot;world_to_template&quot;</span><span class="p">,</span>
+</span><span id="__span-25-6"><a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a>    <span class="n">qform</span><span class="o">=</span><span class="s2">&quot;scanner&quot;</span><span class="p">,</span>
+</span><span id="__span-25-7"><a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a>    <span class="n">sform</span><span class="o">=</span><span class="s2">&quot;template&quot;</span><span class="p">,</span>
 </span><span id="__span-25-8"><a id="__codelineno-25-8" name="__codelineno-25-8" href="#__codelineno-25-8"></a><span class="p">)</span>
 </span></code></pre></div>
 <p>When <code>qform</code> and/or <code>sform</code> are omitted, <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;save&lt;/span&gt;" href="../../api/io/#confusius.io.save"><code>save</code></a> first looks for
-<code>"world_to_qform"</code> and <code>"world_to_sform"</code> in <code>.vd.affines</code>. If those keys are not
+<code>"qform"</code> and <code>"sform"</code> in <code>.vd.transforms</code>. If those keys are not
 present, the NIfTI header falls back to the DataArray's coordinate-defining
-<code>voxel_to_world</code> geometry. Any named affine from <code>.vd.affines</code> that is actually
+<code>voxel_to_world</code> geometry. Any space transform from <code>.vd.transforms</code> that is actually
 written into the NIfTI <code>qform</code> or <code>sform</code> header is omitted from the <code>ConfUSIusAffines</code>
 JSON sidecar field so it is not stored twice.</p>
-<p>After reloading, the header affines come back as <code>world_to_qform</code> and
-<code>world_to_sform</code>, whatever the frames were called when saving, and world coordinates
-follow the <code>sform</code>. The other named frames keep their names.</p>
+<p>After reloading, the header affines come back as <code>qform</code> and
+<code>sform</code>, whatever the spaces were called when saving, and world coordinates
+follow the <code>sform</code>. The other space transforms keep their names.</p>
 <h3 id="saving-to-zarr">Saving to Zarr<a class="headerlink" href="#saving-to-zarr" title="Permanent link">&para;</a></h3>
 <p>A Zarr store keeps the geometry as attributes of the array (<code>voxel_to_world</code>,
 <code>voxel_to_world_units</code>, <code>voxel_to_world_geometry_dims</code>, and
-<code>voxel_to_world_named_affines</code>), not as dense world coordinate arrays. A few rules
+<code>voxel_to_world_named_transforms</code>), not as dense world coordinate arrays. A few rules
 follow from this:</p>
 <ul>
 <li><strong>Whole arrays only.</strong> Appending or writing a region (<code>append_dim</code>, <code>region</code>, or

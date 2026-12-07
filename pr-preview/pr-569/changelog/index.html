@@ -5328,7 +5328,7 @@
 <p>ConfUSIus now takes its spatial geometry, mask and label extraction, and Zarr
   persistence from the standalone
   <a href="https://github.com/confusius-tools/voxeldata"><code>voxeldata</code></a> package
-  (<code>voxeldata[io]&gt;=0.0.11</code>). Geometry and extraction move from <code>.fusi</code> to the flat
+  (<code>voxeldata[io]&gt;=0.0.12</code>). Geometry and extraction move from <code>.fusi</code> to the flat
   <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;VoxelDataAccessor&lt;/span&gt;" href="../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor"><code>.vd</code></a> accessor, while <code>.fusi</code> keeps <abbr title="Functional Ultrasound Imaging">fUSI</abbr>
   analysis, plotting, and I/O. The earlier calls still work but raise a
   <code>FutureWarning</code> and will be removed in 0.12.0; replace them as follows
@@ -5355,7 +5355,7 @@
 </tr>
 <tr>
 <td><code>.fusi.affine.to(other, via=...)</code></td>
-<td><code>.vd.get_relative_affine(other, via=...)</code></td>
+<td><code>.vd.get_relative_transform(other, via=...)</code></td>
 </tr>
 <tr>
 <td><code>.fusi.affine.bounding_box</code>, <code>.fusi.affine.geometry_center</code></td>
@@ -5383,7 +5383,7 @@
 </tr>
 <tr>
 <td><code>attrs["affines"][name]</code></td>
-<td><code>.vd.affines[name]</code>, <code>.vd.set_affine()</code>, <code>.vd.remove_affine()</code></td>
+<td><code>.vd.transforms[name]</code>, <code>.vd.set_transform()</code>, <code>.vd.remove_transform()</code></td>
 </tr>
 </tbody>
 </table>
@@ -5393,7 +5393,8 @@
   and <code>apply_affine</code>, <code>apply_translation</code>, <code>apply_rotation</code>, <code>apply_zoom</code>,
   <code>apply_flip</code>, <code>get_bounding_box</code>, <code>get_geometry_center</code>, <code>get_relative_affine</code>,
   <code>reindex_voxels</code>, and <code>reindex_voxels_like</code> in <code>confusius.xarray</code> are deprecated
-  and will be removed in 0.12.0: import the same functions from <code>voxeldata</code>, such as
+  and will be removed in 0.12.0: import them from <code>voxeldata</code>, where
+  <code>get_relative_affine</code> is now <code>get_relative_transform</code>, such as
   <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;extract_with_mask&lt;/span&gt;" href="../api/extract/#voxeldata.extract.mask.extract_with_mask"><code>voxeldata.extract_with_mask</code></a> or
   <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;apply_affine&lt;/span&gt;" href="../api/voxeldata/#voxeldata.affine.apply_affine"><code>voxeldata.apply_affine</code></a>, or use the matching
   <code>.vd</code> methods. <code>FUSIAffineAccessor</code> and <code>FUSIExtractAccessor</code> are no longer exported,
@@ -5401,14 +5402,18 @@
   <code>confusius.validation.mask</code>; import them from <code>voxeldata</code>
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</p>
 </li>
-<li>Named frames live on the VoxelData index, not in attributes. Frames left in
-  <code>attrs["affines"]</code> are moved onto the index by <code>create_voxeldata</code> and
-  <code>canonicalize_voxeldata</code> with a <code>FutureWarning</code>; ConfUSIus 0.12.0 will ignore them.
+<li>Transforms to other spaces, formerly named frames, live on the VoxelData index as
+  space transforms, not in attributes. Each maps world space to the space named by
+  its key, so keys drop the <code>world_to_</code> prefix: NIfTI header affines load as <code>qform</code>
+  and <code>sform</code>, and SCAN recordings carry <code>lab</code>, <code>probe</code>, and <code>brain</code>. Transforms left
+  in <code>attrs["affines"]</code> are moved onto the index, under their old names, by
+  <code>create_voxeldata</code> and <code>canonicalize_voxeldata</code> with a <code>FutureWarning</code>; ConfUSIus
+  0.12.0 will ignore them.
   <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;set_voxel_to_world&lt;/span&gt;" href="../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.set_voxel_to_world"><code>.vd.set_voxel_to_world()</code></a>
-  drops existing frames with a warning unless <code>named_affines</code> is passed. Arrays
-  without any named frame now raise <code>KeyError</code>, not <code>ValueError</code>, when a frame is
-  requested. A B-spline control grid stores its affine initialization in
-  <code>.vd.affines["bspline_initialization"]</code>
+  drops existing space transforms with a warning unless <code>transforms</code> is passed.
+  Arrays without any space transform now raise <code>KeyError</code>, not <code>ValueError</code>, when
+  one is requested. A B-spline control grid stores its affine initialization in
+  <code>.vd.transforms["bspline_initialization"]</code>
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 <li><code>.vd.origin</code> and <code>.vd.spacing</code> describe the spatial grid only: they have no <code>time</code>
   or <code>pose</code> entry. Read the time step from <code>.vd.dt</code>
@@ -5432,20 +5437,20 @@
   <code>pose</code> is detected the same way instead of returning mismatched geometry
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 <li><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;stack_poses&lt;/span&gt;" href="../api/multipose/#confusius.multipose.stack_poses"><code>stack_poses</code></a> requires every pose to carry the
-  same named frames. Frames that differ between poses are stacked per pose rather
+  same space transforms. Transforms that differ between poses are stacked per pose rather
   than taken from the first one
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 <li>Arrays in different world units no longer combine silently: arithmetic,
-  extraction, <code>.vd.get_relative_affine()</code>, and overlays or contours added to a
+  extraction, <code>.vd.get_relative_transform()</code>, and overlays or contours added to a
   volume plot raise. Convert one array with
   <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;convert_world_units&lt;/span&gt;" href="../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.convert_world_units"><code>.vd.convert_world_units()</code></a>
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
-<li>Zarr atlases, recordings with per-pose geometry, and recordings holding named
-  frames must be upgraded in place when they were written by an earlier version:
+<li>Zarr atlases, recordings with per-pose geometry, and recordings holding space
+  transforms must be upgraded in place when they were written by an earlier version:
   run the <a href="../downloads/migrate_voxeldata_zarr.py">metadata migration script</a> as
   <code>python migrate_voxeldata_zarr.py store.zarr</code> with the store closed. Only metadata
   changes; signal chunks are untouched. Without it, atlases and per-pose recordings
-  fail to load, and other recordings load without their named frames, with a warning
+  fail to load, and other recordings load without their space transforms, with a warning
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 <li>Zarr loading without <code>variable=</code> on a store with several data variables still
   returns the first one, but warns: ConfUSIus 0.12.0 will require <code>variable=</code>.
@@ -5466,7 +5471,7 @@
 <ul>
 <li>Geometry may depend on any named dimension, not only <code>pose</code>: pass <code>geometry_dims</code>
   to <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;create_voxeldata&lt;/span&gt;" href="../api/xarray/#confusius.xarray.create_voxeldata"><code>create_voxeldata</code></a> with a stacked
-  <code>voxel_to_world</code>. Named frames can be passed as <code>affines</code>, and timestamps may
+  <code>voxel_to_world</code>. Space transforms can be passed as <code>transforms</code>, and timestamps may
   depend on several dimensions. Zarr round-trips keep all of them
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 <li>Masks and label maps are shared across a geometry dimension when its grids are
@@ -5477,7 +5482,7 @@
   Dataset stores: <code>voxeldata.load_dataset</code> reads their arrays with their geometry
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 <li><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;convert_world_units&lt;/span&gt;" href="../api/voxeldata/#voxeldata.accessors.VoxelDataAccessor.convert_world_units"><code>.vd.convert_world_units()</code></a>
-  rescales the affine and named frames to another length unit, while
+  rescales the affine and space transforms to another length unit, while
   <code>.vd.set_world_units()</code> only relabels the unit
   (<a href="https://github.com/confusius-tools/confusius/pull/569">#569</a>).</li>
 <li><code>pose</code> labels only need to be unique: they may be strings or unsorted numbers,
@@ -6206,7 +6211,7 @@
   keys such as <code>world_to_sform</code>, function/parameter names, docs) to describe the
   coordinate <em>space</em>, reserving "physical units" for the mm-vs-voxel-index unit
   distinction (standard ITK/NIfTI usage). <code>affine_to</code> was renamed to
-  <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;get_relative_affine&lt;/span&gt;" href="../api/voxeldata/#voxeldata.affine.get_relative_affine"><code>get_relative_affine</code></a>.</li>
+  <code>get_relative_affine</code>.</li>
 </ul>
 <p><strong>Follow-on API cleanup (<a href="https://github.com/confusius-tools/confusius/pull/322">#322</a>):</strong></p>
 <ul>

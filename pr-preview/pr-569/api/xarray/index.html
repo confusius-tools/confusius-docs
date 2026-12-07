@@ -4886,7 +4886,7 @@ dimensions such as <code>time</code>, or <code>None</code> when it is not unifor
 <li><strong>NIfTI</strong> (<code>.nii</code>, <code>.nii.gz</code>): saved via
   <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;save_nifti&lt;/span&gt;" href="../io/#confusius.io.save_nifti"><code>save_nifti</code></a>.</li>
 <li><strong>Zarr</strong> (<code>.zarr</code>): saved via <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;save&lt;/span&gt;" href="../io/#confusius.io.save"><code>save</code></a>, which stores
-  the voxel-to-world geometry and named frames in the array attributes.</li>
+  the voxel-to-world geometry and space transforms in the array attributes.</li>
 </ul>
 <p>This is a convenience wrapper around <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;save&lt;/span&gt;" href="../io/#confusius.io.save"><code>save</code></a>.</p>
 
@@ -4994,8 +4994,8 @@ larger files and arrays with dimension sizes greater than 32,767.</p>
 )
           –
           <div class="doc-md-description">
-            <p>Key in <code>data.vd.affines</code> to write into the NIfTI qform. If not provided,
-<code>"world_to_qform"</code> is used if present; otherwise qform falls back to the
+            <p>Key in <code>data.vd.transforms</code> to write into the NIfTI qform. If not provided,
+<code>"qform"</code> is used if present; otherwise qform falls back to the
 coordinate-defining voxel geometry (<code>voxel_to_world</code>) directly.</p>
 <p>If the coordinate-defining affine contains shear, qform writing is disabled
 because the NIfTI qform cannot represent shear. In that case, the geometry
@@ -5009,8 +5009,8 @@ is written to sform instead.</p>
 )
           –
           <div class="doc-md-description">
-            <p>Key in <code>data.vd.affines</code> to write into the NIfTI sform. If not provided,
-<code>"world_to_sform"</code> is used if present; otherwise sform also falls back to
+            <p>Key in <code>data.vd.transforms</code> to write into the NIfTI sform. If not provided,
+<code>"sform"</code> is used if present; otherwise sform also falls back to
 <code>voxel_to_world</code> directly (like qform), unless disabled via <code>sform_code=0</code>
 or <code>attrs["sform_code"] = 0</code>.</p>
           </div>
@@ -9456,7 +9456,7 @@ squaring, etc.</p>
 </span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;direction&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;confusius.xarray.create_voxeldata(direction)&lt;/code&gt;)" href="./#confusius.xarray.create_voxeldata(direction)">direction</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;numpy.typing.ArrayLike&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/typing.html#numpy.typing.ArrayLike">ArrayLike</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;voxel_to_world&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;confusius.xarray.create_voxeldata(voxel_to_world)&lt;/code&gt;)" href="./#confusius.xarray.create_voxeldata(voxel_to_world)">voxel_to_world</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;numpy.typing.ArrayLike&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/typing.html#numpy.typing.ArrayLike">ArrayLike</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;geometry_dims&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;confusius.xarray.create_voxeldata(geometry_dims)&lt;/code&gt;)" href="./#confusius.xarray.create_voxeldata(geometry_dims)">geometry_dims</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple">tuple</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>    <span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;affines&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;confusius.xarray.create_voxeldata(affines)&lt;/code&gt;)" href="./#confusius.xarray.create_voxeldata(affines)">affines</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;collections.abc.Mapping&lt;/code&gt;" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping">Mapping</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;numpy.typing.ArrayLike&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/typing.html#numpy.typing.ArrayLike">ArrayLike</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>    <span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;transforms&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;confusius.xarray.create_voxeldata(transforms)&lt;/code&gt;)" href="./#confusius.xarray.create_voxeldata(transforms)">transforms</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;collections.abc.Mapping&lt;/code&gt;" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping">Mapping</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;numpy.typing.ArrayLike&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/typing.html#numpy.typing.ArrayLike">ArrayLike</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>    <span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;units&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;confusius.xarray.create_voxeldata(units)&lt;/code&gt;)" href="./#confusius.xarray.create_voxeldata(units)">units</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span> <span class="o">=</span> <span class="s2">&quot;mm&quot;</span><span class="p">,</span>
 </span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>    <span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;name&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;confusius.xarray.create_voxeldata(name)&lt;/code&gt;)" href="./#confusius.xarray.create_voxeldata(name)">name</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>    <span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;attrs&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;confusius.xarray.create_voxeldata(attrs)&lt;/code&gt;)" href="./#confusius.xarray.create_voxeldata(attrs)">attrs</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#dict">dict</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -9675,13 +9675,14 @@ Timing dependencies are independent of geometry dependencies.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
-<h4 id="confusius.xarray.create_voxeldata(affines)" class="doc doc-heading doc-heading-parameter">              <b><code>affines</code></b>
-<a href="#confusius.xarray.create_voxeldata(affines)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><span title="mapping">mapping</span>[<a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a>, <a class="autorefs autorefs-external" title="&lt;code&gt;numpy.typing.ArrayLike&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/typing.html#numpy.typing.ArrayLike">ArrayLike</a>]</code>, default:
+<h4 id="confusius.xarray.create_voxeldata(transforms)" class="doc doc-heading doc-heading-parameter">              <b><code>transforms</code></b>
+<a href="#confusius.xarray.create_voxeldata(transforms)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><span title="mapping">mapping</span>[<a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a>, <a class="autorefs autorefs-external" title="&lt;code&gt;numpy.typing.ArrayLike&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/typing.html#numpy.typing.ArrayLike">ArrayLike</a>]</code>, default:
                   <code>None</code>
 )
           –
           <div class="doc-md-description">
-            <p>Named world-frame transforms stored on the VoxelData index.</p>
+            <p>Space transforms stored on the VoxelData index, keyed by target space name:
+each entry maps world space to the space named by its key.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
