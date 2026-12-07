@@ -862,7 +862,7 @@ Parameters:
 
   (`str`, default: `None` ) –
 
-  Zarr only. Name of the variable to extract as a DataArray. Required for datasets with multiple data variables; a single variable is selected automatically.
+  Zarr only. Name of the variable to extract as a DataArray. Required for datasets with multiple data variables; a single variable is selected automatically. Omitting it for several variables loads the first one with a `FutureWarning`; ConfUSIus 0.12.0 will raise instead.
 - #### **`**kwargs`**
 
   (`Any`, default: `{}` ) –
@@ -879,7 +879,7 @@ Raises:
 
 - `ValueError` –
 
-  If the file extension is not supported, the Zarr store lacks `attrs["voxel_to_world"]` or holds invalid geometry metadata (as do per-pose stores written by earlier versions that were not migrated), or multiple variables require an explicit choice.
+  If the file extension is not supported, the Zarr store lacks `attrs["voxel_to_world"]` or holds invalid geometry metadata (as do per-pose stores written by earlier versions that were not migrated).
 - `KeyError` –
 
   If `variable` is not in the Zarr store.

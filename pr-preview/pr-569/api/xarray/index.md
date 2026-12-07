@@ -9,12 +9,18 @@ Modules:
 - **`accessors`** –
 
   Xarray accessor for fUSI-specific operations.
+- **`affine`** –
+
+  Deprecated `.fusi.affine` accessor, forwarding to VoxelData's `.vd` accessor.
 - **`connectivity`** –
 
   Xarray accessor for connectivity analysis.
 - **`create`** –
 
   ConfUSIus constructor defaults layered on the standalone VoxelData model.
+- **`extract`** –
+
+  Deprecated `.fusi.extract` accessor, forwarding to VoxelData's `.vd` accessor.
 - **`iq`** –
 
   Xarray accessor for IQ processing.
@@ -92,21 +98,45 @@ array([-60., -40., -20.,   0.])
 
 Methods:
 
+- **`flip`** –
+
+  Mirror in world space. Deprecated: use `.vd.flip()`.
+- **`rotate`** –
+
+  Rotate in world space. Deprecated: use `.vd.rotate()`.
 - **`save`** –
 
   Save the DataArray to file, dispatching by extension.
 - **`to_nifti`** –
 
   Convert the VoxelData array to a NIfTI image and fUSI-BIDS metadata.
+- **`translate`** –
+
+  Translate in world space. Deprecated: use `.vd.translate()`.
+- **`zoom`** –
+
+  Scale in world space. Deprecated: use `.vd.zoom()`.
 
 Attributes:
 
+- **`affine`** (`FUSIAffineAccessor`) –
+
+  Deprecated geometry accessor; use `.vd` instead.
 - **`connectivity`** (`FUSIConnectivityAccessor`) –
 
   Access connectivity analysis operations.
+- **`direction`** (`ndarray`) –
+
+  World direction matrix. Deprecated: use `.vd.direction`.
+- **`extract`** (`FUSIExtractAccessor`) –
+
+  Deprecated extraction accessor; use `.vd.extract_with_*()` instead.
 - **`iq`** (`FUSIIQAccessor`) –
 
   Access IQ processing operations.
+- **`origin`** (`dict[str, float]`) –
+
+  Origin of every dimension. Deprecated: use `.vd.origin`.
 - **`plot`** (`FUSIPlotAccessor`) –
 
   Access plotting operations.
@@ -116,6 +146,23 @@ Attributes:
 - **`scale`** (`FUSIScaleAccessor`) –
 
   Access scaling operations.
+- **`spacing`** (`dict[str, float | None]`) –
+
+  Spacing of every dimension. Deprecated: use `.vd.spacing` and `.vd.dt`.
+
+#### affine
+
+```python
+affine: FUSIAffineAccessor
+```
+
+Deprecated geometry accessor; use `.vd` instead.
+
+Returns:
+
+- `FUSIAffineAccessor` –
+
+  Accessor forwarding to `.vd` with a `FutureWarning`.
 
 #### connectivity
 
@@ -141,6 +188,34 @@ Examples:
 >>> mapper = data.fusi.connectivity.seed_map(seed_masks=seed_masks)
 ```
 
+#### direction
+
+```python
+direction: ndarray
+```
+
+World direction matrix. Deprecated: use `.vd.direction`.
+
+Returns:
+
+- `(3, 3) numpy.ndarray` –
+
+  Unit world directions of the voxel axes, as columns.
+
+#### extract
+
+```python
+extract: FUSIExtractAccessor
+```
+
+Deprecated extraction accessor; use `.vd.extract_with_*()` instead.
+
+Returns:
+
+- `FUSIExtractAccessor` –
+
+  Accessor forwarding to `.vd` with a `FutureWarning`.
+
 #### iq
 
 ```python
@@ -163,6 +238,20 @@ Examples:
 >>> pwd = iq.fusi.iq.process_to_power_doppler()
 >>> velocity = iq.fusi.iq.process_to_axial_velocity()
 ```
+
+#### origin
+
+```python
+origin: dict[str, float]
+```
+
+Origin of every dimension. Deprecated: use `.vd.origin`.
+
+Returns:
+
+- `dict[str, float]` –
+
+  First coordinate value of each nonspatial dimension, followed by `.vd.origin`.
 
 #### plot
 
@@ -230,6 +319,106 @@ Examples:
 <xarray.DataArray (dim_0: 4)>
 array([-30., -20., -10.,   0.])
 ```
+
+#### spacing
+
+```python
+spacing: dict[str, float | None]
+```
+
+Spacing of every dimension. Deprecated: use `.vd.spacing` and `.vd.dt`.
+
+Returns:
+
+- `dict[str, float | None]` –
+
+  `.vd.spacing` for `k`/`j`/`i`, and the regular coordinate step of other dimensions such as `time`, or `None` when it is not uniform.
+
+#### flip
+
+```python
+flip(
+    axis: str,
+    *,
+    center: TransformCenter = "geometry",
+    inplace: bool = False,
+) -> DataArray
+```
+
+Mirror in world space. Deprecated: use `.vd.flip()`.
+
+Parameters:
+
+- ##### **`axis`**
+
+  (`str`) –
+
+  World axis to mirror.
+- ##### **`center`**
+
+  (`TransformCenter`, default: `"geometry"` ) –
+
+  Mirror center.
+- ##### **`inplace`**
+
+  (`bool`, default: `False` ) –
+
+  Whether to modify the array in place.
+
+Returns:
+
+- `DataArray` –
+
+  Mirrored array.
+
+#### rotate
+
+```python
+rotate(
+    angle: ArrayLike,
+    axis: str | ArrayLike,
+    *,
+    center: TransformCenter = "geometry",
+    degrees: bool = True,
+    inplace: bool = False,
+) -> DataArray
+```
+
+Rotate in world space. Deprecated: use `.vd.rotate()`.
+
+Parameters:
+
+- ##### **`angle`**
+
+  (`ArrayLike`) –
+
+  Rotation angle.
+- ##### **`axis`**
+
+  (`str or ArrayLike`) –
+
+  World axis name or rotation axis vector.
+- ##### **`center`**
+
+  (`TransformCenter`, default: `"geometry"` ) –
+
+  Rotation center.
+- ##### **`degrees`**
+
+  (`bool`, default: `True` ) –
+
+  Whether `angle` is in degrees rather than radians.
+- ##### **`inplace`**
+
+  (`bool`, default: `False` ) –
+
+  Whether to modify the array in place.
+
+Returns:
+
+- `DataArray` –
+
+  Rotated array.
 
 #### save
 
@@ -354,6 +543,72 @@ Examples:
 ... )
 >>> img, metadata = data.fusi.to_nifti()
 ```
+
+#### translate
+
+```python
+translate(
+    translation: ArrayLike, *, inplace: bool = False
+) -> DataArray
+```
+
+Translate in world space. Deprecated: use `.vd.translate()`.
+
+Parameters:
+
+- ##### **`translation`**
+
+  (`ArrayLike`) –
+
+  World translation.
+- ##### **`inplace`**
+
+  (`bool`, default: `False` ) –
+
+  Whether to modify the array in place.
+
+Returns:
+
+- `DataArray` –
+
+  Translated array.
+
+#### zoom
+
+```python
+zoom(
+    zoom: ArrayLike,
+    *,
+    center: TransformCenter = "geometry",
+    inplace: bool = False,
+) -> DataArray
+```
+
+Scale in world space. Deprecated: use `.vd.zoom()`.
+
+Parameters:
+
+- ##### **`zoom`**
+
+  (`ArrayLike`) –
+
+  Scale factor, scalar or per world axis.
+- ##### **`center`**
+
+  (`TransformCenter`, default: `"geometry"` ) –
+
+  Scaling center.
+- ##### **`inplace`**
+
+  (`bool`, default: `False` ) –
+
+  Whether to modify the array in place.
+
+Returns:
+
+- `DataArray` –
+
+  Scaled array.
 
 ### FUSIConnectivityAccessor
 
